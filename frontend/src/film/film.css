@@ -1,0 +1,616 @@
+/*
+ * Run Film 필름 화면
+ *
+ * 방향: 밝은 종이 위에 어두운 "스크린" 하나. 영화 상영 비유이면서, 코드(diff)는 어두운 바탕에서 읽기 편하다.
+ * 색: 중립 2개(종이, 스크린) + 강조 1개(호박색, 재생 진행과 재생 버튼에만).
+ *     초록/빨강은 테스트 통과·실패와 diff 추가·삭제라는 실제 상태에만 쓴다.
+ * 움직임: 진행 막대만 시간에 따라 찬다 (남은 시간을 알려 주는 기능). 장면 전환은 짧은 페이드 하나.
+ */
+
+.film {
+  --paper: #f6f5f2;
+  --ink: #1d1c1a;
+  --ink-muted: #5f5b55;
+  --rule: #dedbd4;
+  --screen: #17181b;
+  --screen-raised: #202227;
+  --screen-ink: #eceae6;
+  --screen-muted: #a8a49d;
+  --screen-rule: #33363d;
+  --accent: #e8a33d;
+  --pass: #4cc38a;
+  --fail: #f2706b;
+  --add-bg: rgba(76, 195, 138, 0.12);
+  --add-ink: #8fe0b4;
+  --del-bg: rgba(242, 112, 107, 0.12);
+  --del-ink: #ffaaa5;
+  --mono: ui-monospace, 'SFMono-Regular', 'D2Coding', Consolas, 'Liberation Mono', monospace;
+
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 40px 24px 64px;
+  color: var(--ink);
+}
+
+:root:has(.film) {
+  background: #f6f5f2;
+}
+
+/* ---- 요약 ---- */
+
+.wordmark {
+  margin: 0 0 20px;
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.film-header h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.film-description {
+  margin: 10px 0 0;
+  font-size: 1.125rem;
+  color: var(--ink-muted);
+  max-width: 60ch;
+}
+
+.film-period {
+  margin: 8px 0 0;
+  font-size: 0.9375rem;
+  color: var(--ink-muted);
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 28px 0 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+.metric {
+  min-width: 0;
+  padding: 16px 20px;
+  border-left: 1px solid var(--rule);
+}
+
+.metric:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.metric dt {
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.metric dd {
+  margin: 4px 0 0;
+}
+
+.metric-value {
+  display: block;
+  font-size: 1.75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.metric-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+
+/* ---- 스크린 ---- */
+
+.stage {
+  margin-top: 32px;
+  border-radius: 12px;
+  background: var(--screen);
+  color: var(--screen-ink);
+  overflow: hidden;
+}
+
+.stage--empty {
+  padding: 32px;
+  color: var(--screen-muted);
+}
+
+.scene {
+  padding: 28px 32px 24px;
+  animation: scene-in 240ms ease-out;
+}
+
+@keyframes scene-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.scene-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--screen-muted);
+}
+
+.scene-kind {
+  color: var(--screen-ink);
+  font-weight: 600;
+}
+
+.scene-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.scene-title {
+  margin: 12px 0 0;
+  font-size: clamp(1.375rem, 3vw, 1.875rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.scene-description {
+  margin: 10px 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--screen-muted);
+  overflow-wrap: anywhere;
+}
+
+.scene-note {
+  margin: 10px 0 0;
+  font-size: 0.9375rem;
+}
+
+/* ---- 테스트 배지 ---- */
+
+.test-badge {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 20px 0 0;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--screen-rule);
+  font-size: 0.9375rem;
+}
+
+.test-badge--pass {
+  border-color: rgba(76, 195, 138, 0.45);
+}
+
+.test-badge--fail {
+  border-color: rgba(242, 112, 107, 0.45);
+}
+
+.test-badge--pass .test-badge-mark,
+.test-badge--pass .test-badge-text {
+  color: var(--pass);
+}
+
+.test-badge--fail .test-badge-mark,
+.test-badge--fail .test-badge-text {
+  color: var(--fail);
+}
+
+.test-badge-text {
+  font-weight: 600;
+}
+
+.test-badge-command {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  color: var(--screen-muted);
+}
+
+.test-badge--none {
+  color: var(--screen-muted);
+  font-size: 0.875rem;
+}
+
+/* ---- diff ---- */
+
+.diff {
+  margin-top: 20px;
+}
+
+.diff-empty {
+  margin: 20px 0 0;
+  color: var(--screen-muted);
+  font-size: 0.9375rem;
+}
+
+.diff-summary {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--screen-muted);
+}
+
+.diff-add {
+  color: var(--add-ink);
+}
+
+.diff-del {
+  color: var(--del-ink);
+}
+
+.diff-approx {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.diff-files {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.diff-files li {
+  display: flex;
+  gap: 12px;
+  padding: 4px 0;
+  border-top: 1px solid var(--screen-rule);
+}
+
+.diff-change {
+  flex: 0 0 3em;
+  color: var(--screen-muted);
+}
+
+.diff-path {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.diff-counts {
+  flex: 0 0 auto;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.diff-code {
+  margin: 12px 0 0;
+  padding: 12px 0;
+  border-radius: 8px;
+  background: var(--screen-raised);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+
+.diff-line {
+  display: block;
+  padding: 0 16px;
+  white-space: pre;
+}
+
+.diff-line--add {
+  background: var(--add-bg);
+  color: var(--add-ink);
+}
+
+.diff-line--del {
+  background: var(--del-bg);
+  color: var(--del-ink);
+}
+
+/* ---- 재생 조작 ---- */
+
+.controls {
+  padding: 12px 32px 16px;
+  border-bottom: 1px solid var(--screen-rule);
+}
+
+.scrubber {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scrubber li {
+  flex-basis: 0;
+  min-width: 12px;
+}
+
+.scrubber-segment {
+  display: block;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.scrubber-track {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--screen-rule);
+  overflow: hidden;
+}
+
+.scrubber-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+}
+
+.scrubber-segment:hover .scrubber-track {
+  background: #4a4e57;
+}
+
+.scrubber-segment[aria-current='step'] .scrubber-track {
+  outline: 1px solid var(--screen-muted);
+  outline-offset: 1px;
+}
+
+.control-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.control {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--screen-rule);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--screen-ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.control:hover:not(:disabled) {
+  background: var(--screen-raised);
+}
+
+.control:disabled {
+  color: #6b6f78;
+  cursor: default;
+}
+
+.control--primary {
+  min-width: 128px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--screen);
+  font-weight: 650;
+}
+
+.control--primary:hover:not(:disabled) {
+  background: #f0b55a;
+}
+
+.clock {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--screen-muted);
+  font-size: 0.9375rem;
+}
+
+.shortcut-hint {
+  margin: 24px 0 0;
+  font-size: 0.8125rem;
+  color: var(--screen-muted);
+}
+
+.shortcut-hint kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--screen-rule);
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 0.75rem;
+}
+
+.stage :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- 전체 장면 ---- */
+
+.chapters {
+  margin-top: 40px;
+}
+
+.chapters h2 {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+}
+
+.chapters ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chapter {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 12px;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chapter:hover {
+  background: #efede8;
+}
+
+.chapter[aria-current='true'] {
+  background: #ebe8e1;
+}
+
+.chapter[aria-current='true'] .chapter-time {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.chapter:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.chapter-time {
+  flex: 0 0 3.5em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+.chapter-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.chapter-kind {
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+
+.chapter-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.chapter-description {
+  font-size: 0.9375rem;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ---- 끝, 안내 ---- */
+
+.film-footer {
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.film--notice {
+  padding-top: 96px;
+}
+
+.film--notice h1 {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+.notice-body {
+  margin: 12px 0 0;
+  max-width: 60ch;
+  color: var(--ink-muted);
+  line-height: 1.6;
+}
+
+.text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .film {
+    padding: 24px 16px 48px;
+  }
+
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .metric {
+    padding: 12px 0 12px 16px;
+  }
+
+  .metric:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .metric:nth-child(n + 3) {
+    border-top: 1px solid var(--rule);
+  }
+
+  .metric-value {
+    font-size: 1.5rem;
+  }
+
+  .scene {
+    padding: 24px 20px 20px;
+    min-height: 0;
+  }
+
+  .controls {
+    padding: 12px 20px 16px;
+  }
+
+  .control-row .control {
+    flex: 1 1 auto;
+  }
+
+  .clock {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .shortcut-hint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene {
+    animation: none;
+  }
+}

@@ -1,0 +1,163 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { fetchFilm, FilmNotFoundError, type PublicFilm } from '../api/film'
+import { ChapterList } from '../film/ChapterList'
+import { FilmSummary } from '../film/FilmSummary'
+import { Stage } from '../film/Stage'
+import { usePlayer } from '../film/usePlayer'
+import '../film/film.css'
+
+type Load =
+  | { kind: 'loading' }
+  | { kind: 'not-found' }
+  | { kind: 'error'; retry: () => void }
+  | { kind: 'loaded'; film: PublicFilm }
+
+const POLL_MS = 3000
+
+export function FilmPage({ slug }: { slug: string }) {
+  const [load, setLoad] = useState<Load>({ kind: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let timer: number | undefined
+    const run = () => {
+      fetchFilm(slug, controller.signal)
+        .then((film) => {
+          setLoad({ kind: 'loaded', film })
+          if (film.status === 'ANALYZING') {
+            timer = window.setTimeout(run, POLL_MS) // 분석이 끝나면 자동으로 열린다
+          }
+        })
+        .catch((e: unknown) => {
+          if (controller.signal.aborted) return
+          if (e instanceof FilmNotFoundError) setLoad({ kind: 'not-found' })
+          else setLoad({ kind: 'error', retry: () => setAttempt((a) => a + 1) })
+        })
+    }
+    run()
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
+  }, [slug, attempt])
+
+  useEffect(() => {
+    document.title = load.kind === 'loaded' ? `${load.film.title} · Run Film` : 'Run Film'
+  }, [load])
+
+  if (load.kind === 'loading') {
+    return <Notice title="필름을 불러오는 중입니다" />
+  }
+  if (load.kind === 'not-found') {
+    return (
+      <Notice title="이 링크의 필름을 찾을 수 없습니다">
+        주소가 정확한지 확인하세요. 작성자가 필름을 지웠거나 비공개로 바꿨을 수도 있습니다.
+      </Notice>
+    )
+  }
+  if (load.kind === 'error') {
+    return (
+      <Notice title="서버에 연결하지 못했습니다">
+        잠시 후 다시 시도하세요.{' '}
+        <button type="button" className="text-button" onClick={load.retry}>
+          다시 불러오기
+        </button>
+      </Notice>
+    )
+  }
+
+  const { film } = load
+  if (film.status === 'ANALYZING') {
+    return (
+      <Notice title={`"${film.title}" 필름을 만드는 중입니다`}>
+        세션 로그와 커밋을 분석하고 있습니다. 끝나면 이 화면이 자동으로 바뀝니다.
+      </Notice>
+    )
+  }
+  if (film.status === 'FAILED') {
+    return (
+      <Notice title="이 필름은 만들어지지 못했습니다">
+        분석 중 오류가 났습니다. 작성자에게 로그를 다시 올려 달라고 요청하세요.
+      </Notice>
+    )
+  }
+  return <ReadyFilm film={film} />
+}
+
+function ReadyFilm({ film }: { film: PublicFilm }) {
+  const durations = useMemo(() => film.highlights.map((h) => h.durationSeconds), [film.highlights])
+  const player = usePlayer(durations, true)
+  const { toggle, next, prev, goTo } = player
+
+  const onKey = useCallback(
+    (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return
+      // 버튼·입력란에 포커스가 있을 때 Space는 그 요소의 기본 동작에 맡긴다
+      const target = e.target
+      if (
+        e.key === ' ' &&
+        target instanceof Element &&
+        target.closest('input, textarea, select, button, [contenteditable]')
+      ) {
+        return
+      }
+      if (e.key === ' ' || e.key === 'k') {
+        e.preventDefault()
+        toggle()
+      } else if (e.key === 'ArrowRight') {
+        next()
+      } else if (e.key === 'ArrowLeft') {
+        prev()
+      } else if (e.key === 'Home') {
+        goTo(0)
+      }
+    },
+    [toggle, next, prev, goTo],
+  )
+
+  useEffect(() => {
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onKey])
+
+  const scene = film.highlights[player.index]
+
+  return (
+    <main className="film">
+      <FilmSummary film={film} />
+      {film.highlights.length === 0 ? (
+        <section className="stage stage--empty">
+          <p>
+            하이라이트로 고를 만한 순간을 찾지 못했습니다. 새 API, 테스트 통과, 리팩터링 같은 순간이 로그에 있어야 장면이
+            만들어집니다.
+          </p>
+        </section>
+      ) : (
+        <>
+          <Stage highlights={film.highlights} totalSeconds={film.totalSeconds} player={player} />
+          <p className="visually-hidden" aria-live="polite">
+            장면 {player.index + 1} / {film.highlights.length}: {scene.title}
+          </p>
+          <ChapterList highlights={film.highlights} index={player.index} onSelect={goTo} />
+        </>
+      )}
+      <footer className="film-footer">
+        <p>
+          AI 코딩 세션 로그와 git 기록에서 자동으로 만든 필름입니다.
+          {film.stats.maskedSecrets ? ` API 키·비밀번호 같은 민감 정보 ${film.stats.maskedSecrets}건은 가려져 있습니다.` : ''}
+        </p>
+      </footer>
+    </main>
+  )
+}
+
+function Notice({ title, children }: { title: string; children?: React.ReactNode }) {
+  return (
+    <main className="film film--notice">
+      <p className="wordmark">Run Film · 메이킹 필름</p>
+      <h1>{title}</h1>
+      {children && <p className="notice-body">{children}</p>}
+    </main>
+  )
+}
