@@ -1,0 +1,30 @@
+# 배포용 설정 (SPRING_PROFILES_ACTIVE=prod). application.yml 위에 덮어쓴다.
+# Cloudflare 프록시는 요청 본문을 최대 100MB까지만 받는다 (Free/Pro 요금제). 업로드 제한을 그 안으로 맞춘다.
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 90MB
+      max-request-size: 100MB
+
+server:
+  # Cloudflare Tunnel → nginx → 백엔드. 원래 스킴·호스트는 X-Forwarded-* 헤더로 전달된다
+  forward-headers-strategy: framework
+  tomcat:
+    max-swallow-size: 110MB
+
+runfilm:
+  upload:
+    max-session-log-size: 50MB
+    max-total-size: 95MB
+    # 비어 있으면 누구나 업로드할 수 있다. docker-compose.prod.yml은 이 값이 없으면 시작하지 않는다
+    required-token: ${RUNFILM_UPLOAD_TOKEN:}
+  git:
+    allowed-roots:                # 서버 경로 입력은 끈다 (bundle 업로드만)
+    max-bundle-bytes: 94371840    # 90MB
+  public:
+    base-url: ${PUBLIC_BASE_URL}
+
+logging:
+  level:
+    root: INFO
