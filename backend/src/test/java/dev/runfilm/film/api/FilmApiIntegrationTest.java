@@ -81,7 +81,11 @@ class FilmApiIntegrationTest {
     }
 
     static byte[] fixture(String name) throws IOException {
-        try (InputStream in = FilmApiIntegrationTest.class.getResourceAsStream("/fixtures/claudecode/" + name)) {
+        return resource("/fixtures/claudecode/" + name);
+    }
+
+    static byte[] resource(String path) throws IOException {
+        try (InputStream in = FilmApiIntegrationTest.class.getResourceAsStream(path)) {
             return in.readAllBytes();
         }
     }
@@ -232,6 +236,22 @@ class FilmApiIntegrationTest {
             JsonNode job = waitForJob(created);
 
             assertThat(job.get("status").asString()).isEqualTo("SUCCEEDED");
+        }
+
+        @Test
+        void Cursor와_Codex_로그도_형식을_알아서_분석한다() throws Exception {
+            JsonNode created = body(mvc.perform(upload(
+                            sessionLog("cursor.jsonl", resource("/fixtures/cursor/transcript-basic.jsonl")),
+                            sessionLog("codex.jsonl", resource("/fixtures/codex/rollout-basic.jsonl")))
+                            .param("title", "여러 도구"))
+                    .andExpect(status().isAccepted()));
+
+            JsonNode job = waitForJob(created);
+
+            assertThat(job.get("status").asString()).isEqualTo("SUCCEEDED");
+            assertThat(jdbc.sql("SELECT kind FROM source_file WHERE film_id = :id ORDER BY id")
+                    .param("id", created.get("filmId").asLong()).query(String.class).list())
+                    .containsExactly("CURSOR_JSONL", "CODEX_JSONL");
         }
 
         @Test

@@ -1,5 +1,13 @@
 package dev.runfilm.ingest.claudecode;
 
+import static dev.runfilm.ingest.session.LogText.bool;
+import static dev.runfilm.ingest.session.LogText.firstLine;
+import static dev.runfilm.ingest.session.LogText.nullToEmpty;
+import static dev.runfilm.ingest.session.LogText.putText;
+import static dev.runfilm.ingest.session.LogText.relativize;
+import static dev.runfilm.ingest.session.LogText.summaryOf;
+import static dev.runfilm.ingest.session.LogText.text;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -55,7 +63,6 @@ public class ClaudeCodeSessionParser implements SessionLogParser {
             "^<(?:task-notification|local-command-stdout|local-command-stderr|local-command-caveat|system-reminder|scheduled-task)\\b");
     private static final Pattern COMMAND_NAME = Pattern.compile("<command-name>\\s*(.*?)\\s*</command-name>", Pattern.DOTALL);
     private static final Pattern COMMAND_ARGS = Pattern.compile("<command-args>(.*?)</command-args>", Pattern.DOTALL);
-    private static final Pattern TAG = Pattern.compile("</?[A-Za-z][\\w-]*(?:\\s[^<>\\n]*)?>");
     private static final Pattern EXIT_CODE = Pattern.compile("^(?:Error: )?Exit code (\\d+)");
     private static final String INTERRUPTED_PREFIX = "[Request interrupted by user";
     private static final String REJECTED_RESULT = "User rejected tool use";
@@ -514,67 +521,6 @@ public class ClaudeCodeSessionParser implements SessionLogParser {
         return EXIT_CODE.matcher(output).find() && newline >= 0 ? output.substring(newline + 1) : output;
     }
 
-    /** cwd 아래 경로면 저장소 기준 상대 경로로 바꾼다 (git 커밋의 파일 경로와 맞추기 위해) */
-    static String relativize(String path, String cwd) {
-        if (path == null || path.isBlank()) {
-            return null;
-        }
-        String normalized = path.replace('\\', '/');
-        if (cwd != null && !cwd.isBlank()) {
-            String base = cwd.replace('\\', '/');
-            if (!base.endsWith("/")) {
-                base += "/";
-            }
-            if (normalized.length() > base.length() && normalized.regionMatches(true, 0, base, 0, base.length())) {
-                return normalized.substring(base.length());
-            }
-        }
-        return normalized;
-    }
-
-    /** 태그를 걷어 낸 첫 번째 내용 있는 줄 */
-    static String summaryOf(String text) {
-        String withoutTags = TAG.matcher(text).replaceAll("");
-        for (String candidate : withoutTags.split("\\R")) {
-            if (!candidate.isBlank()) {
-                return candidate.strip();
-            }
-        }
-        return firstLine(text);
-    }
-
-    private static String firstLine(String text) {
-        if (text == null) {
-            return "";
-        }
-        for (String candidate : text.split("\\R")) {
-            if (!candidate.isBlank()) {
-                return candidate.strip();
-            }
-        }
-        return "";
-    }
-
-    private static void putText(Map<String, Object> attributes, String key, String value, int max) {
-        if (value == null) {
-            return;
-        }
-        if (value.length() > max) {
-            attributes.put(key, value.substring(0, max));
-            attributes.put(key + "Truncated", true);
-        } else {
-            attributes.put(key, value);
-        }
-    }
-
-    private static String text(JsonNode node) {
-        return node != null && node.isString() ? node.stringValue() : null;
-    }
-
-    private static boolean bool(JsonNode node) {
-        return node != null && node.isBoolean() && node.asBoolean();
-    }
-
     private static Instant timestamp(JsonNode node) {
         String value = text(node);
         if (value == null) {
@@ -585,10 +531,6 @@ public class ClaudeCodeSessionParser implements SessionLogParser {
         } catch (DateTimeParseException e) {
             return null;
         }
-    }
-
-    private static String nullToEmpty(String s) {
-        return s == null ? "" : s;
     }
 
     private static final class Context {

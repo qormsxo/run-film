@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 import dev.runfilm.ingest.git.GitCommit;
+import dev.runfilm.ingest.session.LogText;
 import dev.runfilm.ingest.session.SessionParseException;
 import dev.runfilm.ingest.session.SessionParseResult;
 import dev.runfilm.ingest.session.SessionParserProperties;
@@ -377,15 +378,15 @@ class ClaudeCodeSessionParserTest {
 
         @Test
         void Windows_경로도_작업_디렉터리_기준으로_바꾼다() {
-            assertThat(ClaudeCodeSessionParser.relativize("E:\\dev2\\run film\\docs\\PLAN.md", "E:\\dev2\\run film"))
+            assertThat(LogText.relativize("E:\\dev2\\run film\\docs\\PLAN.md", "E:\\dev2\\run film"))
                     .isEqualTo("docs/PLAN.md");
-            assertThat(ClaudeCodeSessionParser.relativize("e:\\DEV2\\run film\\a.txt", "E:\\dev2\\run film\\"))
+            assertThat(LogText.relativize("e:\\DEV2\\run film\\a.txt", "E:\\dev2\\run film\\"))
                     .isEqualTo("a.txt");
-            assertThat(ClaudeCodeSessionParser.relativize("C:\\other\\b.txt", "E:\\dev2\\run film"))
+            assertThat(LogText.relativize("C:\\other\\b.txt", "E:\\dev2\\run film"))
                     .isEqualTo("C:/other/b.txt");
-            assertThat(ClaudeCodeSessionParser.relativize("/work/demo2/x", "/work/demo"))
+            assertThat(LogText.relativize("/work/demo2/x", "/work/demo"))
                     .isEqualTo("/work/demo2/x");
-            assertThat(ClaudeCodeSessionParser.relativize(null, "/work")).isNull();
+            assertThat(LogText.relativize(null, "/work")).isNull();
         }
     }
 

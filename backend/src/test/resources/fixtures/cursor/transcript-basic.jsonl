@@ -1,0 +1,12 @@
+{"role":"user","message":{"content":[{"type":"text","text":"<timestamp>Monday, Nov 9, 2026, 8:07 PM (UTC+9)</timestamp>\n<user_query>\n로그인 API 만들어 줘. 비밀번호는 bcrypt로\n</user_query>"}]}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"로그인 API를 만들겠습니다."},{"type":"tool_use","name":"Read","input":{"path":"e:\\work\\demo\\build.gradle"}}]}}
+{"role":"assistant","message":{"content":[{"type":"tool_use","name":"Write","input":{"path":"e:\\work\\demo\\src\\main\\java\\demo\\AuthController.java","contents":"package demo;\n\nclass AuthController {}\n"}}]}}
+{"role":"assistant","message":{"content":[{"type":"tool_use","name":"Shell","input":{"command":"./gradlew test","description":"테스트 실행","working_directory":"e:\\work\\demo"}}]}}
+{"type":"turn_ended","status":"success"}
+{"role":"user","message":{"content":[{"type":"text","text":"<timestamp>Monday, Nov 9, 2026, 8:07 PM (UTC+9)</timestamp>\n<user_query>\n아니 세션 말고 JWT로 바꿔\n</user_query>"}]}}
+{"role":"assistant","message":{"content":[{"type":"tool_use","name":"StrReplace","input":{"path":"e:\\work\\demo\\src\\main\\java\\demo\\AuthController.java","old_string":"class AuthController {}","new_string":"class AuthController { Jwt jwt; }"}}]}}
+{"role":"assistant","message":{"content":[{"type":"tool_use","name":"AskQuestion","input":{"title":"토큰 만료","questions":[{"id":"ttl","prompt":"토큰 만료 시간은?","options":[{"id":"a","label":"1시간"}]}]}}]}}
+{"type":"turn_ended","status":"error","error":"User aborted request"}
+{"role":"user","message":{"content":[{"type":"text","text":"<timestamp>Monday, Nov 9, 2026, 8:10 PM (UTC+9)</timestamp>\n<user_query>\n테스트 돌려서 확인해 줘\n</user_query>"}]}}
+{"type":"turn_ended","status":"error","error":"You've hit your usage limit"}
+not json
