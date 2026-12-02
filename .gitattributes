@@ -1,0 +1,12 @@
+# 줄바꿈을 LF로 고정한다. Windows에서 받아도(core.autocrlf=true) 컨테이너 안에서 돌리는
+# 셸 스크립트·nginx 설정·Dockerfile이 CRLF로 바뀌어 깨지지 않게 한다.
+* text=auto eol=lf
+
+# Windows에서만 쓰는 스크립트는 CRLF
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.jpg binary
+*.png binary
+*.jar binary

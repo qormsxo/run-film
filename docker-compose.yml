@@ -1,0 +1,54 @@
+name: run-film
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-runfilm}
+      POSTGRES_USER: ${POSTGRES_USER:-runfilm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-runfilm}
+    ports:
+      # 호스트에 설치된 PostgreSQL(5432)과 겹치지 않도록 5433으로 연다
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-runfilm}?reWriteBatchedInserts=true
+      DB_USERNAME: ${POSTGRES_USER:-runfilm}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-runfilm}
+      RUNFILM_STORAGE_DIR: /data/uploads
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    volumes:
+      # 분석 전 원본 업로드. 분석이 끝나면 지워진다. 재시작해도 대기 중인 작업의 파일이 남도록 볼륨에 둔다
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  uploads:

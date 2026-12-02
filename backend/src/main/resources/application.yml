@@ -1,0 +1,80 @@
+spring:
+  application:
+    name: run-film
+  datasource:
+    # reWriteBatchedInserts: 이벤트 배치 INSERT를 multi-row INSERT로 바꿔 저장을 빠르게 한다
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/runfilm?reWriteBatchedInserts=true}   # 로컬 실행 시 compose의 db 컨테이너
+    username: ${DB_USERNAME:runfilm}
+    password: ${DB_PASSWORD:runfilm}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # 스키마는 Flyway만 바꾼다
+  flyway:
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      # 1차 크기 제한 (파일당은 bundle 기준, 세션 로그 파일당 제한은 runfilm.upload에서 따로 확인)
+      max-file-size: 200MB
+      max-request-size: 250MB
+      file-size-threshold: 1MB      # 이보다 큰 파일은 메모리가 아니라 임시 파일로 받는다
+  mvc:
+    problemdetails:
+      enabled: true
+
+runfilm:
+  git:
+    # 로컬 저장소 경로로 읽어도 되는 상위 디렉터리. 비워 두면 경로 입력은 꺼지고 bundle 업로드만 된다.
+    # 예) GIT_ALLOWED_ROOTS=/repos  (쉼표로 여러 개)
+    allowed-roots: ${GIT_ALLOWED_ROOTS:}
+    max-commits: 5000
+    max-patch-chars: 20000        # 파일 하나의 diff 텍스트 최대 길이, 0이면 저장 안 함
+    max-route-file-bytes: 1000000 # 라우트를 찾으려고 읽을 파일 최대 크기
+    max-bundle-bytes: 209715200   # 200MB
+
+  session:
+    # 세션 로그 이벤트에 담는 텍스트 최대 길이 (넘으면 자르고 ...Truncated 표시)
+    max-text-chars: 4000          # 프롬프트, 응답, 명령어
+    max-file-content-chars: 20000 # Write 내용, Edit 전·후 문자열
+    max-output-chars: 4000        # 도구 실행 결과
+  highlight:
+    target-seconds: 120           # 필름 길이 목표
+    min-count: 8
+    max-count: 12
+    max-per-kind: 4               # 한 종류가 1차 선정에서 차지할 수 있는 최대 수
+    refactor-min-lines: 200       # 큰 리팩터링 최소 변경 줄 수 (추가 + 삭제)
+    refactor-min-deletion-ratio: 0.3
+    refactor-min-renames: 3
+    module-min-files: 2
+    # true면 HighlightNarrator 구현 빈(예: LLM 요약)으로 제목·설명을 다시 쓴다. 빈이 없으면 시작할 때 실패한다.
+    llm-narration: false
+
+  upload:
+    # 설정하면 POST /api/films에 같은 값의 X-Upload-Token 헤더가 필요하다 (공개 서버에서는 꼭 설정)
+    required-token: ${RUNFILM_UPLOAD_TOKEN:}
+    max-session-files: 20
+    max-session-log-size: 50MB
+    max-total-size: 250MB
+  storage:
+    dir: ${RUNFILM_STORAGE_DIR:data/uploads}
+    keep-raw: false               # true면 분석 후에도 원본(마스킹 전)을 남긴다. 운영에서는 false
+  public:
+    # 공유 링크(트레일러 화면) 앞부분. 배포할 때 실제 도메인으로 바꾼다
+    base-url: ${PUBLIC_BASE_URL:http://localhost:3000}
+  analysis:
+    concurrency: 2               # 동시에 돌리는 분석 작업 수
+    queue-capacity: 50            # 넘으면 업로드에 503
+    resume-on-startup: true       # 재시작 시 끝나지 못한 작업 이어서 실행
+
+server:
+  port: 8080
+  shutdown: graceful
+  tomcat:
+    # 제한을 넘은 업로드도 끝까지 읽은 뒤 413을 보내야 클라이언트가 연결 끊김 대신 오류 응답을 받는다
+    max-swallow-size: 260MB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
