@@ -113,6 +113,7 @@ public class AnalysisService {
         jobs.progress(jobId, "PARSING_SESSIONS", 10);
         List<TimelineEvent> sessionEvents = new ArrayList<>();
         Set<String> sessionIds = new LinkedHashSet<>();
+        Map<String, Integer> sessionFormats = new LinkedHashMap<>();
         int invalidLines = 0;
         for (SourceFile source : sources) {
             if (!source.kind().isSessionLog()) {
@@ -121,6 +122,7 @@ public class AnalysisService {
             SessionParseResult parsed = parseSession(source);
             sessionEvents.addAll(parsed.events());
             sessionIds.add(parsed.sessionId());
+            sessionFormats.merge(source.kind().sessionFormat().name(), 1, Integer::sum);
             invalidLines += parsed.invalidLines();
         }
         jobs.progress(jobId, "READING_GIT", 30);
@@ -152,7 +154,8 @@ public class AnalysisService {
         stats.put("sessions", sessionIds.size());
         stats.put("events", timeline.size());
         stats.put("commits", commits.size());
-        stats.putAll(reel.summary().toStats());
+        stats.put("turns", reel.turns().size());
+        stats.put("judgment", reel.summary().toStats());
         stats.put("highlights", reel.highlights().size());
         stats.put("highlightCandidates", reel.candidateCount());
         stats.put("filmSeconds", reel.totalSeconds());
@@ -163,6 +166,7 @@ public class AnalysisService {
             stats.put("gitRef", history.ref());
             stats.put("gitTruncated", history.truncated());
         }
+        stats.put("sessionFormats", sessionFormats);
         return new AnalysisOutcome(timeline, commits, reel, stats);
     }
 

@@ -15,12 +15,15 @@ import dev.runfilm.ingest.git.GitFileChange;
 import dev.runfilm.ingest.git.route.ApiRoute;
 import dev.runfilm.ingest.timeline.EventDetail;
 import dev.runfilm.ingest.timeline.TimelineEvent;
+import dev.runfilm.judgment.TurnLabel;
+import dev.runfilm.judgment.TurnOutcome;
+import dev.runfilm.judgment.UserTurn;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 분석 결과(타임라인, 커밋, 하이라이트)를 저장하고 읽는다.
+ * 분석 결과(타임라인, 커밋, 사용자 턴, 하이라이트)를 저장하고 읽는다.
  *
  * <p>이벤트는 수만 건이 될 수 있어서 JDBC 배치로 넣는다 (드라이버의 reWriteBatchedInserts와 함께 쓰면 multi-row INSERT가 된다).
  * 커밋·하이라이트는 자식 행(commit_file, highlight_event)이 부모 id를 알아야 하므로
@@ -42,6 +45,7 @@ public class AnalysisResultRepository {
     /** 재분석에 대비해 필름의 이전 결과를 지운다 (자식 테이블은 CASCADE) */
     public void deleteResults(long filmId) {
         jdbc.update("DELETE FROM highlight WHERE film_id = ?", filmId);
+        jdbc.update("DELETE FROM user_turn WHERE film_id = ?", filmId);
         jdbc.update("DELETE FROM git_commit WHERE film_id = ?", filmId);
         jdbc.update("DELETE FROM timeline_event WHERE film_id = ?", filmId);
     }
@@ -166,6 +170,74 @@ public class AnalysisResultRepository {
                     ps.setInt(2, row.seq());
                     ps.setString(3, row.role());
                 });
+    }
+
+    public void insertTurns(long filmId, List<UserTurn> turns, Map<Integer, TurnOutcome> outcomes) {
+        jdbc.batchUpdate("""
+                        INSERT INTO user_turn
+                            (film_id, turn_index, prompt_seq, occurred_at, kind, primary_type, primary_subtype, approval,
+                             text, pasted_text, labels, signals, saw_seqs, result_seqs, outcome)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb), CAST(? AS jsonb), CAST(? AS jsonb),
+                                CAST(? AS jsonb), CAST(? AS jsonb))
+                        """,
+                turns, BATCH_SIZE, (ps, t) -> {
+                    TurnLabel primary = t.primary();
+                    TurnOutcome outcome = outcomes.get(t.index());
+                    ps.setLong(1, filmId);
+                    ps.setInt(2, t.index());
+                    ps.setInt(3, t.promptIndex());
+                    ps.setObject(4, Sql.ts(t.occurredAt()));
+                    ps.setString(5, t.kind().name());
+                    ps.setString(6, primary.type().name());
+                    ps.setString(7, primary.subtype());
+                    ps.setBoolean(8, t.approval());
+                    ps.setString(9, t.text());
+                    ps.setString(10, t.pastedText().isEmpty() ? null : t.pastedText());
+                    ps.setString(11, json.writeValueAsString(t.labels().stream().map(AnalysisResultRepository::labelJson).toList()));
+                    ps.setString(12, json.writeValueAsString(t.signals().stream().map(Enum::name).sorted().toList()));
+                    ps.setString(13, json.writeValueAsString(t.sawIndexes()));
+                    ps.setString(14, json.writeValueAsString(t.resultIndexes()));
+                    ps.setString(15, json.writeValueAsString(outcome == null ? Map.of() : outcome.toJson()));
+                });
+    }
+
+    private static Map<String, Object> labelJson(TurnLabel label) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("type", label.type().name());
+        map.put("subtype", label.subtype());
+        map.put("phrase", label.matchedPhrase());
+        map.put("confidence", label.confidence());
+        return map;
+    }
+
+    /** 공개 화면의 "전체 흐름" 목록용. 하이라이트로 뽑힌 턴인지 함께 돌려준다. */
+    public List<StoredTurn> findTurns(long filmId) {
+        return jdbc.query("""
+                        SELECT t.turn_index, t.occurred_at, t.kind, t.primary_type, t.primary_subtype, t.approval,
+                               t.text, t.pasted_text IS NOT NULL AS pasted, t.labels::text AS labels,
+                               EXISTS (SELECT 1 FROM highlight h
+                                        WHERE h.film_id = t.film_id AND h.trigger_seq = t.prompt_seq
+                                          AND h.hidden = FALSE) AS highlighted
+                          FROM user_turn t
+                         WHERE t.film_id = ?
+                         ORDER BY t.turn_index
+                        """,
+                (rs, row) -> new StoredTurn(
+                        rs.getInt("turn_index"),
+                        Sql.instant(rs, "occurred_at"),
+                        rs.getString("kind"),
+                        rs.getString("primary_type"),
+                        rs.getString("primary_subtype"),
+                        rs.getBoolean("approval"),
+                        rs.getString("text"),
+                        rs.getBoolean("pasted"),
+                        rs.getString("labels"),
+                        rs.getBoolean("highlighted")),
+                filmId);
+    }
+
+    public record StoredTurn(int index, Instant occurredAt, String kind, String primaryType, String primarySubtype,
+                             boolean approval, String text, boolean pasted, String labelsJson, boolean highlighted) {
     }
 
     /** 공개 화면용: 숨기지 않은 하이라이트를 재생 순서대로 */

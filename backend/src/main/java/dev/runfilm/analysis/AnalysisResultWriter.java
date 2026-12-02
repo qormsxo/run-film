@@ -31,6 +31,7 @@ class AnalysisResultWriter {
         results.deleteResults(filmId);
         results.insertEvents(filmId, outcome.timeline());
         results.insertCommits(filmId, outcome.commits());
+        results.insertTurns(filmId, outcome.reel().turns(), outcome.reel().outcomes());
         results.insertHighlights(filmId, outcome.reel().highlights());
         var timeline = outcome.timeline();
         films.markReady(filmId,

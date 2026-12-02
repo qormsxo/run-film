@@ -15,7 +15,7 @@ import dev.runfilm.ingest.timeline.EventType;
 import dev.runfilm.ingest.timeline.TimelineEvent;
 
 /** 커밋 또는 세션 파일 이벤트에서 {@link DiffSummary}를 만든다. */
-final class Diffs {
+public final class Diffs {
 
     /** 라우트를 정의하는 줄 (API 하이라이트의 diff 조각을 이 줄 주변으로 잡는다) */
     static final Pattern ROUTE_LINE = Pattern.compile(
@@ -28,7 +28,7 @@ final class Diffs {
      * @param include 포함할 파일 (생성물 등은 호출자가 거른다)
      * @param focus   diff 조각을 이 패턴이 나오는 곳 주변으로 잡는다. null이면 첫 hunk.
      */
-    static DiffSummary fromCommit(GitCommit commit, Predicate<GitFileChange> include, Pattern focus) {
+    public static DiffSummary fromCommit(GitCommit commit, Predicate<GitFileChange> include, Pattern focus) {
         List<GitFileChange> files = commit.files().stream().filter(include).toList();
         if (files.isEmpty()) {
             return DiffSummary.empty();
@@ -64,7 +64,7 @@ final class Diffs {
     }
 
     /** 세션의 Write/Edit 이벤트들로 만든 요약. 실제 diff가 아니라 추정치다. */
-    static DiffSummary fromSessionEvents(List<TimelineEvent> fileEvents, Pattern focus) {
+    public static DiffSummary fromSessionEvents(List<TimelineEvent> fileEvents, Pattern focus) {
         if (fileEvents.isEmpty()) {
             return DiffSummary.empty();
         }

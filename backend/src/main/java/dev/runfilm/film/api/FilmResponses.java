@@ -26,7 +26,20 @@ public final class FilmResponses {
     }
 
     public record PublicFilm(String slug, String title, String description, String status, Instant startedAt,
-                             Instant endedAt, JsonNode stats, int totalSeconds, List<PublicHighlight> highlights) {
+                             Instant endedAt, JsonNode stats, int totalSeconds, List<PublicHighlight> highlights,
+                             List<PublicTurn> turns) {
+    }
+
+    /**
+     * "전체 흐름" 목록의 한 줄: 사용자 메시지 하나와 그 분류.
+     *
+     * @param text        사용자가 직접 쓴 글 (앞부분만)
+     * @param pasted      붙여 넣은 글이 있었나
+     * @param approval    제안에 동의만 한 메시지
+     * @param highlighted 하이라이트로 뽑혔나
+     */
+    public record PublicTurn(int index, Instant occurredAt, String kind, String primaryType, String primarySubtype,
+                             boolean approval, String text, boolean pasted, JsonNode labels, boolean highlighted) {
     }
 
     public record PublicHighlight(String kind, Instant occurredAt, String title, String description, String authorNote,

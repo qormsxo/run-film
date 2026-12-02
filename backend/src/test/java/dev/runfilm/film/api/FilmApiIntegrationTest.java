@@ -176,25 +176,43 @@ class FilmApiIntegrationTest {
             assertThat(film.get("stats").get("sessions").asInt()).isEqualTo(2);
             assertThat(film.get("stats").get("commits").asInt()).isEqualTo(4);
             assertThat(film.get("stats").get("maskedSecrets").asInt()).isGreaterThanOrEqualTo(8);
-            // 요약: 만든 API(세션 Write의 로그인 + 커밋의 회원), 테스트 실행(골든 파일: 실패 1번, 통과 1번)
-            assertThat(film.get("stats").get("apis").asInt()).isEqualTo(2);
-            JsonNode tests = film.get("stats").get("tests");
-            assertThat(tests.get("runs").asInt()).isEqualTo(2);
-            assertThat(tests.get("passedRuns").asInt()).isEqualTo(1);
-            assertThat(tests.get("largestCount").asInt()).isEqualTo(3);
-            assertThat(tests.get("latest").get("status").asString()).isEqualTo("PASSED");
+            assertThat(film.get("stats").get("sessionFormats").get("CLAUDE_CODE").asInt()).isEqualTo(2);
+            // 판단 요약: 골든 파일에는 도구 거부 + 작업 중단 뒤 "README는 내가 쓸게. 대신 커밋해 줘"가 있다
+            JsonNode judgment = film.get("stats").get("judgment");
+            assertThat(judgment.get("requests").asInt()).isGreaterThanOrEqualTo(3);
+            assertThat(judgment.get("rejections").asInt()).isGreaterThanOrEqualTo(1);
+            assertThat(judgment.get("firstRequest").get("text").asString()).startsWith("로그인 API 만들어 줘");
+            assertThat(judgment.get("finalState").get("commits").asInt()).isEqualTo(4);
+            assertThat(judgment.get("finalState").get("lastTest").get("status").asString()).isEqualTo("PASSED");
 
             List<String> kinds = new ArrayList<>();
             film.get("highlights").forEach(h -> kinds.add(h.get("kind").asString()));
-            assertThat(kinds).contains("NEW_MODULE", "API_CREATED", "TEST_RED_TO_GREEN", "LARGE_REFACTOR");
+            assertThat(kinds).contains("REQUEST", "DECISION");
             assertThat(film.get("totalSeconds").asInt()).isBetween(1, 120);
-            JsonNode first = film.get("highlights").get(0);
-            assertThat(first.get("offsetSeconds").asInt()).isZero();
-            assertThat(first.get("diff").get("text").asString()).isNotBlank();
+            assertThat(film.get("highlights").get(0).get("offsetSeconds").asInt()).isZero();
+            JsonNode login = null;
+            for (JsonNode h : film.get("highlights")) {
+                if (h.get("details").get("asked").get("text").asString().startsWith("로그인 API 만들어 줘")) {
+                    login = h;
+                }
+            }
+            assertThat(login).as("첫 요청 하이라이트").isNotNull();
+            assertThat(login.get("details").get("changed").get("fileCount").asInt()).isPositive();
+            assertThat(login.get("details").get("testBadge").get("status").asString()).isEqualTo("PASSED");
 
             List<String> titles = new ArrayList<>();
             film.get("highlights").forEach(h -> titles.add(h.get("title").asString()));
-            assertThat(titles).contains("첫 API: POST /api/auth/login", "API 추가: GET /api/users");
+            assertThat(titles).contains("거절과 결정 · 거절");
+
+            // 전체 흐름: 모든 사용자 턴, 하이라이트로 뽑힌 것 표시
+            JsonNode turns = film.get("turns");
+            assertThat(turns.size()).isEqualTo(film.get("stats").get("turns").asInt());
+            int highlighted = 0;
+            for (JsonNode t : turns) {
+                highlighted += t.get("highlighted").asBoolean() ? 1 : 0;
+                assertThat(t.get("labels").size()).isPositive();
+            }
+            assertThat(highlighted).isEqualTo(film.get("highlights").size());
 
             assertThat(rowCount("timeline_event", filmId)).isGreaterThan(20);
             assertThat(rowCount("git_commit", filmId)).isEqualTo(4);
@@ -211,6 +229,9 @@ class FilmApiIntegrationTest {
                      WHERE c.film_id = :id""", filmId));
             stored.addAll(texts("SELECT title || description || diff::text || details::text FROM highlight WHERE film_id = :id", filmId));
             stored.addAll(texts("SELECT stats::text FROM film WHERE id = :id", filmId));
+            stored.addAll(texts("""
+                    SELECT text || coalesce(pasted_text, '') || labels::text || outcome::text
+                      FROM user_turn WHERE film_id = :id""", filmId));
 
             String all = String.join("\n", stored);
             for (String secret : PLANTED_SECRETS) {

@@ -5,6 +5,7 @@ import java.util.List;
 import dev.runfilm.film.domain.AnalysisJob;
 import dev.runfilm.film.domain.AnalysisResultRepository;
 import dev.runfilm.film.domain.AnalysisResultRepository.StoredHighlight;
+import dev.runfilm.film.domain.AnalysisResultRepository.StoredTurn;
 import dev.runfilm.film.domain.Film;
 import dev.runfilm.film.domain.FilmRepository;
 import dev.runfilm.film.domain.JobRepository;
@@ -37,7 +38,7 @@ public class FilmQueryService {
         return new JobView(film, job);
     }
 
-    public record PublicFilm(Film film, List<StoredHighlight> highlights) {
+    public record PublicFilm(Film film, List<StoredHighlight> highlights, List<StoredTurn> turns) {
     }
 
     /** slug로 공개 필름을 찾는다. 비공개(PRIVATE) 필름은 없는 것으로 답한다. */
@@ -48,9 +49,9 @@ public class FilmQueryService {
         Film film = films.findBySlug(slug)
                 .filter(f -> f.visibility() == Film.Visibility.UNLISTED)
                 .orElseThrow(FilmNotFoundException::new);
-        List<StoredHighlight> highlights = film.status() == Film.FilmStatus.READY
-                ? results.findVisibleHighlights(film.id())
-                : List.of();
-        return new PublicFilm(film, highlights);
+        boolean ready = film.status() == Film.FilmStatus.READY;
+        return new PublicFilm(film,
+                ready ? results.findVisibleHighlights(film.id()) : List.of(),
+                ready ? results.findTurns(film.id()) : List.of());
     }
 }

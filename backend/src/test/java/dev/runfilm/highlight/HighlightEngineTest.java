@@ -9,19 +9,27 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import dev.runfilm.highlight.narration.HighlightNarrator;
 import dev.runfilm.highlight.narration.Narration;
 import dev.runfilm.ingest.claudecode.ClaudeCodeSessionParser;
-import dev.runfilm.ingest.session.SessionParserProperties;
 import dev.runfilm.ingest.git.GitCommit;
 import dev.runfilm.ingest.git.GitFileChange;
+import dev.runfilm.ingest.session.SessionParserProperties;
 import dev.runfilm.ingest.timeline.TimelineEvent;
 import dev.runfilm.ingest.timeline.TimelineMerger;
+import dev.runfilm.judgment.JudgmentSummary;
+import dev.runfilm.judgment.TurnType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** 세션 로그 골든 파일 + 커밋 몇 개로 전체 흐름(파싱 → 병합 → 탐지 → 선정 → 문구)을 확인한다. */
+/**
+ * 세션 로그 골든 파일 + 커밋으로 전체 흐름(파싱 → 병합 → 턴 분류 → 근거 → 선정 → 문구)을 확인한다.
+ *
+ * <p>골든 파일의 사용자 흐름: "로그인 API 만들어 줘" → (AI가 테스트 실패 후 고쳐서 통과, README를 쓰려다 거부당하고 중단됨)
+ * → "README는 내가 쓸게. 대신 커밋해 줘" → "/review PR 12 보안 위주로"
+ */
 class HighlightEngineTest {
 
     static final HighlightProperties NARRATION_ON =
@@ -36,16 +44,8 @@ class HighlightEngineTest {
             session = new ClaudeCodeSessionParser(SessionParserProperties.defaults()).parse(in, "s").events();
         }
         List<GitCommit> commits = List.of(
-                commit("1", "09:00:00", "init", List.of(
-                        TimelineBuilder.added("backend/build.gradle.kts", 30),
-                        TimelineBuilder.added("backend/src/main/java/demo/App.java", 12),
-                        TimelineBuilder.added("frontend/package.json", 20),
-                        TimelineBuilder.added("frontend/src/main.tsx", 10))),
                 commit("2", "10:00:47", "feat: 로그인 API", List.of(
-                        TimelineBuilder.added("src/main/java/demo/AuthController.java", 8))),
-                commit("3", "11:00:00", "refactor: 인증 계층 분리", List.of(
-                        TimelineBuilder.modified("src/main/java/demo/AuthService.java", 150, 120),
-                        TimelineBuilder.modified("src/main/java/demo/AuthController.java", 20, 30))));
+                        TimelineBuilder.added("src/main/java/demo/AuthController.java", 8))));
         timeline = new TimelineMerger().merge(session, commits);
     }
 
@@ -54,91 +54,80 @@ class HighlightEngineTest {
         return new GitCommit(n.repeat(40), List.of(), "Tester", at, at, ZoneOffset.UTC, subject, files, List.of(), List.of());
     }
 
-    @Test
-    void 타임라인에서_하이라이트를_찾아_시간순으로_배치한다() {
-        HighlightReel reel = HighlightEngine.withDefaultDetectors(HighlightProperties.defaults(), List.of())
-                .build(timeline);
-
-        assertThat(reel.highlights())
-                .extracting(Highlight::kind, Highlight::title)
-                .containsExactly(
-                        org.assertj.core.groups.Tuple.tuple(HighlightKind.NEW_MODULE, "새 모듈: backend, frontend"),
-                        org.assertj.core.groups.Tuple.tuple(HighlightKind.API_CREATED, "첫 API: POST /api/auth/login"),
-                        org.assertj.core.groups.Tuple.tuple(HighlightKind.TEST_RED_TO_GREEN, "테스트 실패 → 통과: gradlew test"),
-                        org.assertj.core.groups.Tuple.tuple(HighlightKind.LARGE_REFACTOR, "큰 리팩터링: refactor: 인증 계층 분리"));
-        assertThat(reel.candidateCount()).isEqualTo(4);
-        assertThat(reel.totalSeconds()).isEqualTo(8 + 12 + 12 + 10);
-        assertThat(reel.highlights()).extracting(Highlight::offsetSeconds).containsExactly(0, 8, 20, 32);
-        assertThat(reel.narrated()).isFalse();
+    HighlightReel ruleReel() {
+        return HighlightEngine.ruleBased(HighlightProperties.defaults(), List.of()).build(timeline);
     }
 
     @Test
-    void 프로젝트_요약과_장면별_테스트_배지를_만든다() {
-        HighlightReel reel = HighlightEngine.withDefaultDetectors(HighlightProperties.defaults(), List.of())
-                .build(timeline);
+    void 사용자_턴마다_판단_하이라이트를_만든다() {
+        HighlightReel reel = ruleReel();
 
-        assertThat(reel.summary().apiRoutes()).containsExactly("POST /api/auth/login");
-        assertThat(reel.summary().testRuns()).isEqualTo(2);
-        assertThat(reel.summary().testRunsFailed()).isEqualTo(1);
-        assertThat(reel.summary().largestTest()).isEqualTo(3);
-
-        // 09:00 새 모듈과 10:00:03 첫 API는 테스트 전이라 배지가 없다
-        assertThat(reel.highlights().get(0).details()).doesNotContainKey("testBadge");
-        assertThat(reel.highlights().get(1).details()).doesNotContainKey("testBadge");
-        // 테스트 통과 장면과 그 뒤의 리팩터링은 마지막 테스트(통과)를 보여 준다
-        assertThat(reel.highlights().get(2).details().get("testBadge"))
-                .isEqualTo(java.util.Map.of("status", "PASSED", "command", "gradlew test",
-                        "finishedAt", "2026-11-30T10:00:45Z", "total", 3, "failed", 0));
-        assertThat(reel.highlights().get(3).details()).containsKey("testBadge");
+        assertThat(reel.turns()).hasSize(3);
+        assertThat(reel.highlights()).extracting(Highlight::kind)
+                .containsExactly(HighlightKind.REQUEST, HighlightKind.DECISION, HighlightKind.REQUEST);
+        assertThat(reel.highlights()).extracting(Highlight::title)
+                .containsExactly("요청", "거절과 결정 · 거절", "요청");
+        assertThat(reel.highlights().get(1).description()).isEqualTo("README는 내가 쓸게. 대신 커밋해 줘");
     }
 
     @Test
-    void 모든_하이라이트에_제목_한_줄_설명_diff_요약이_있다() {
-        HighlightReel reel = HighlightEngine.withDefaultDetectors(HighlightProperties.defaults(), List.of())
-                .build(timeline);
+    @SuppressWarnings("unchecked")
+    void 본_것_요구한_것_바뀐_것을_details에_담는다() {
+        Highlight first = ruleReel().highlights().getFirst();
 
-        assertThat(reel.highlights()).allSatisfy(h -> {
-            assertThat(h.title()).isNotBlank().doesNotContain("\n");
-            assertThat(h.description()).isNotBlank().doesNotContain("\n");
-            assertThat(h.diff().isEmpty()).isFalse();
-            assertThat(h.evidenceIndexes()).contains(h.triggerIndex());
-        });
-        Highlight redToGreen = reel.highlights().get(2);
-        assertThat(redToGreen.description()).isEqualTo("'> Task :test FAILED' · 실패 1번 → 파일 1개 수정 → 25초 만에 통과");
-        assertThat(redToGreen.diff().text()).isEqualTo("파일 1개 · +1 −1 (추정)");
-        assertThat(redToGreen.diff().excerpt())
-                .isEqualTo("-return false;\n+return encoder.matches(raw, hash);");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> asked = (Map<String, Object>) first.details().get("asked");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> changed = (Map<String, Object>) first.details().get("changed");
+        assertThat(asked.get("text")).isEqualTo("로그인 API 만들어 줘\n비밀번호는 bcrypt로");
+        assertThat((List<Object>) changed.get("files")).contains("src/main/java/demo/AuthController.java");
+        assertThat((List<Object>) changed.get("commits")).containsExactly("2222222 feat: 로그인 API");
+        // AI가 테스트를 한 번 실패한 뒤 고쳐서 통과시켰다
+        @SuppressWarnings("unchecked")
+        Map<String, Object> testAfter = (Map<String, Object>) changed.get("testAfter");
+        assertThat(testAfter.get("status")).isEqualTo("PASSED");
+        assertThat(first.details()).containsKey("testBadge");
     }
 
     @Test
-    void narrator를_켜면_제목과_설명만_바꾼다() {
-        HighlightNarrator narrator = (highlight, evidence) ->
-                new Narration("LLM: " + highlight.kind(), evidence.isEmpty() ? null : "근거 " + evidence.size() + "개");
-        HighlightReel rule = HighlightEngine.withDefaultDetectors(HighlightProperties.defaults(), List.of()).build(timeline);
+    void 거절_턴은_사용자가_본_AI_출력을_근거로_가진다() {
+        Highlight rejection = ruleReel().highlights().get(1);
 
-        HighlightReel reel = HighlightEngine.withDefaultDetectors(NARRATION_ON, List.of(narrator)).build(timeline);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> saw = (List<Map<String, Object>>) rejection.details().get("saw");
+        assertThat(saw).extracting(m -> m.get("kind")).contains("REJECTED_TOOL");
+        @SuppressWarnings("unchecked")
+        List<String> signals = (List<String>) rejection.details().get("signals");
+        assertThat(signals).contains("INTERRUPTED_BEFORE", "TOOL_REJECTED");
+    }
 
-        assertThat(reel.narrated()).isTrue();
-        assertThat(reel.highlights()).first().satisfies(h -> {
-            assertThat(h.title()).isEqualTo("LLM: NEW_MODULE");
-            assertThat(h.description()).isEqualTo("근거 1개");
-        });
-        for (int i = 0; i < rule.highlights().size(); i++) {
-            Highlight before = rule.highlights().get(i);
-            Highlight after = reel.highlights().get(i);
-            assertThat(after.diff()).isEqualTo(before.diff());
-            assertThat(after.evidenceIndexes()).isEqualTo(before.evidenceIndexes());
-            assertThat(after.score()).isEqualTo(before.score());
-            assertThat(after.offsetSeconds()).isEqualTo(before.offsetSeconds());
-        }
+    @Test
+    void 판단_요약_지표를_만든다() {
+        JudgmentSummary summary = ruleReel().summary();
+
+        assertThat(summary.requests()).isEqualTo(3);
+        assertThat(summary.rejections()).isEqualTo(1);
+        assertThat(summary.judgments()).isEqualTo(1);
+        assertThat(summary.firstRequest().text()).startsWith("로그인 API 만들어 줘");
+        assertThat(summary.turningPoints()).extracting(JudgmentSummary.Moment::type).containsExactly("REJECT");
+        assertThat(summary.finalState()).containsEntry("commits", 1);
+        assertThat(summary.toStats()).containsEntry("judgmentRatio", 0.33);
+    }
+
+    @Test
+    void 거절이_요청보다_점수가_높다() {
+        List<Highlight> highlights = ruleReel().highlights();
+
+        assertThat(highlights.get(1).score()).isGreaterThan(highlights.get(2).score());
+        assertThat(highlights.get(1).kind().name()).isEqualTo(TurnType.DECISION.name());
     }
 
     @Test
     void narrator가_빈_값을_주면_규칙_기반_문구를_유지한다() {
         HighlightNarrator narrator = (highlight, evidence) -> new Narration("  ", null);
-        HighlightReel rule = HighlightEngine.withDefaultDetectors(HighlightProperties.defaults(), List.of()).build(timeline);
+        HighlightReel rule = ruleReel();
 
-        HighlightReel reel = HighlightEngine.withDefaultDetectors(NARRATION_ON, List.of(narrator)).build(timeline);
+        HighlightReel reel = HighlightEngine.ruleBased(NARRATION_ON, List.of(narrator)).build(timeline);
 
         assertThat(reel.highlights()).extracting(Highlight::title)
                 .isEqualTo(rule.highlights().stream().map(Highlight::title).toList());
@@ -149,17 +138,18 @@ class HighlightEngineTest {
         List<String> called = new ArrayList<>();
         HighlightNarrator flaky = (highlight, evidence) -> {
             called.add(highlight.title());
-            if (highlight.kind() == HighlightKind.API_CREATED) {
+            if (highlight.kind() == HighlightKind.DECISION) {
                 throw new IllegalStateException("LLM timeout");
             }
             return new Narration("다시 쓴 제목", null);
         };
 
-        HighlightReel reel = HighlightEngine.withDefaultDetectors(NARRATION_ON, List.of(flaky)).build(timeline);
+        HighlightReel reel = HighlightEngine.ruleBased(NARRATION_ON, List.of(flaky)).build(timeline);
 
-        assertThat(called).hasSize(4);
-        assertThat(reel.highlights()).extracting(Highlight::title).containsExactly(
-                "다시 쓴 제목", "첫 API: POST /api/auth/login", "다시 쓴 제목", "다시 쓴 제목");
+        assertThat(called).hasSize(3);
+        assertThat(reel.highlights()).extracting(Highlight::title)
+                .containsExactly("다시 쓴 제목", "거절과 결정 · 거절", "다시 쓴 제목");
+        assertThat(reel.narrated()).isTrue();
     }
 
     @Test
@@ -170,23 +160,24 @@ class HighlightEngineTest {
             return new Narration("x", "y");
         };
 
-        HighlightEngine.withDefaultDetectors(HighlightProperties.defaults(), List.of(narrator)).build(timeline);
+        HighlightEngine.ruleBased(HighlightProperties.defaults(), List.of(narrator)).build(timeline);
 
         assertThat(called).isEmpty();
     }
 
     @Test
     void narrator를_켰는데_구현이_없으면_시작할_때_실패한다() {
-        assertThatThrownBy(() -> HighlightEngine.withDefaultDetectors(NARRATION_ON, List.of()))
+        assertThatThrownBy(() -> HighlightEngine.ruleBased(NARRATION_ON, List.of()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("llm-narration");
     }
 
     @Test
     void 빈_타임라인이면_빈_필름() {
-        HighlightReel reel = HighlightEngine.withDefaultDetectors(HighlightProperties.defaults(), List.of()).build(List.of());
+        HighlightReel reel = HighlightEngine.ruleBased(HighlightProperties.defaults(), List.of()).build(List.of());
 
         assertThat(reel.highlights()).isEmpty();
         assertThat(reel.totalSeconds()).isZero();
+        assertThat(reel.summary().requests()).isZero();
     }
 }
