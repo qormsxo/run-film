@@ -7,10 +7,10 @@ function lineClass(line: string): string {
   return 'diff-line'
 }
 
-/** 장면과 관련된 코드 변경: 파일 목록과 짧은 diff 조각 */
+/** 사용자 요구 뒤에 AI가 바꾼 코드: 파일 목록과 짧은 diff 조각 */
 export function DiffPreview({ diff }: { diff: DiffSummary }) {
   if (diff.filesChanged === 0) {
-    return <p className="diff-empty">이 장면에는 코드 변경이 없습니다.</p>
+    return <p className="diff-empty">이 뒤로 AI가 바꾼 코드가 없습니다.</p>
   }
   return (
     <div className="diff">

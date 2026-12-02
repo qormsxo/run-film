@@ -1,11 +1,7 @@
 export type FilmStatus = 'ANALYZING' | 'READY' | 'FAILED'
 
-export type HighlightKind =
-  | 'API_CREATED'
-  | 'TEST_RED_TO_GREEN'
-  | 'LARGE_REFACTOR'
-  | 'NEW_MODULE'
-  | 'ERROR_RESOLVED'
+/** 사용자 판단 유형. 하이라이트 종류와 같다. */
+export type JudgmentType = 'REQUEST' | 'CORRECTION' | 'VERIFICATION' | 'DECISION' | 'DIRECTION_CHANGE'
 
 export type TestBadge = {
   status: 'PASSED' | 'FAILED'
@@ -32,8 +28,56 @@ export type DiffSummary = {
   excerpt: string | null
 }
 
+/** 분류 하나와 그 근거 */
+export type JudgmentLabel = {
+  type: JudgmentType
+  typeLabel?: string
+  subtype: string | null
+  subtypeLabel?: string | null
+  phrase: string
+  confidence: number
+}
+
+/** 사용자가 이 메시지 직전에 본 AI 출력 */
+export type Saw = {
+  kind: 'AI_MESSAGE' | 'FAILURE' | 'PROPOSAL' | 'REJECTED_TOOL'
+  summary: string
+  text: string
+}
+
+export type Asked = {
+  kind: 'PROMPT' | 'ANSWER'
+  text: string
+  pasted: string | null
+  pastedLength: number
+}
+
+export type Changed = {
+  files: string[]
+  fileCount: number
+  linesAdded: number
+  linesDeleted: number
+  commands: number
+  commits: string[]
+  newRoutes: string[]
+  testBefore: TestBadge | null
+  testAfter: TestBadge | null
+  aiReply: string | null
+}
+
+export type JudgmentDetails = {
+  turn: number
+  primary: JudgmentLabel
+  labels: JudgmentLabel[]
+  signals: string[]
+  saw: Saw[]
+  asked: Asked
+  changed: Changed
+  testBadge?: TestBadge
+}
+
 export type Highlight = {
-  kind: HighlightKind
+  kind: JudgmentType
   occurredAt: string
   title: string
   description: string
@@ -41,28 +85,56 @@ export type Highlight = {
   offsetSeconds: number
   durationSeconds: number
   diff: DiffSummary
-  details: {
-    first?: boolean
-    testBadge?: TestBadge
-    [key: string]: unknown
+  details: JudgmentDetails
+}
+
+export type Moment = { at: string; type: string; text: string }
+
+export type JudgmentStats = {
+  requests: number
+  approvals: number
+  corrections: number
+  correctionKinds: Record<string, number>
+  verifications: number
+  verificationRatio: number
+  rejections: number
+  decisions: number
+  directionChanges: number
+  judgments: number
+  judgmentRatio: number
+  firstRequest: Moment | null
+  turningPoints: Moment[]
+  finalState: {
+    commits: number
+    filesTouched: number
+    newRoutes: string[]
+    lastTest: TestBadge | null
   }
 }
 
-/** 분석 버전에 따라 없는 값이 있을 수 있어 모두 선택 항목으로 둔다 */
+/** 분석 버전에 따라 없는 값이 있을 수 있어 선택 항목으로 둔다 */
 export type FilmStats = {
   sessions?: number
   events?: number
   commits?: number
-  apis?: number
-  apiRoutes?: string[]
-  tests?: {
-    runs: number
-    passedRuns: number
-    failedRuns: number
-    largestCount?: number
-    latest?: TestBadge
-  }
+  turns?: number
+  judgment?: JudgmentStats
+  sessionFormats?: Record<string, number>
   maskedSecrets?: number
+}
+
+/** "전체 흐름" 목록의 한 줄 */
+export type Turn = {
+  index: number
+  occurredAt: string
+  kind: 'PROMPT' | 'ANSWER'
+  primaryType: JudgmentType
+  primarySubtype: string | null
+  approval: boolean
+  text: string
+  pasted: boolean
+  labels: JudgmentLabel[]
+  highlighted: boolean
 }
 
 export type PublicFilm = {
@@ -75,6 +147,7 @@ export type PublicFilm = {
   stats: FilmStats
   totalSeconds: number
   highlights: Highlight[]
+  turns: Turn[]
 }
 
 export class FilmNotFoundError extends Error {}

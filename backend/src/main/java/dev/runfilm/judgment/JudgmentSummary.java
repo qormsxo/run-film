@@ -22,7 +22,7 @@ import dev.runfilm.highlight.detector.TestRuns.TestRun;
  * @param rejections        AI 제안·작업을 거절한 턴 수 (도구 거부, 작업 중단 후 다른 지시, 계획 반려, "말고" 등)
  * @param decisions         선택지를 고르거나 계획을 승인한 턴 수
  * @param directionChanges  방향 전환 턴 수
- * @param judgments         수정·검증·거절·방향 전환 중 하나라도 붙은 턴 수 ("그대로 받지 않은" 턴)
+ * @param judgments         수정·검증·거절·방향 전환 중 하나라도 붙은 사용자 메시지 수 ("그대로 받지 않은" 요청)
  * @param firstRequest      첫 요청
  * @param turningPoints     처음 요청에서 최종 결과까지 방향을 바꾼 지점 (방향 전환·거절), 시간순 최대 8개
  * @param finalState        마지막 상태: 커밋, 바뀐 파일, 새 API, 마지막 테스트
@@ -91,7 +91,10 @@ public record JudgmentSummary(
             rejections += rejection ? 1 : 0;
             decisions += decision ? 1 : 0;
             directions += direction ? 1 : 0;
-            judgments += (correction || verification || rejection || direction) ? 1 : 0;
+            // "요청 N번 중 M번"이 되도록 사용자 메시지만 센다 (AI 질문에 대한 답은 거절·결정 수에만 들어간다)
+            if (turn.kind() == UserTurn.Kind.PROMPT && (correction || verification || rejection || direction)) {
+                judgments++;
+            }
             if ((direction || rejection) && turning.size() < TURNING_POINTS_MAX) {
                 turning.add(new Moment(turn.occurredAt(), direction ? TurnType.DIRECTION_CHANGE.name() : "REJECT",
                         cut(textOf(turn))));

@@ -1,70 +1,114 @@
-import type { PublicFilm } from '../api/film'
-import { clock, period } from './format'
+import type { JudgmentStats, PublicFilm } from '../api/film'
+import { correctionKindLabel, percent, period, when } from './format'
+import { TestResultBadge } from './TestResultBadge'
 
-type Metric = { label: string; value: string; note?: string; noteTitle?: string }
+type Metric = { label: string; value: string; note?: string }
 
-/** 영상보다 먼저 읽히는 한 줄 요약. 분석에서 나온 숫자만 쓰고, 모르는 값은 모른다고 쓴다. */
+const FORMAT_NAMES: Record<string, string> = { CLAUDE_CODE: 'Claude Code', CURSOR: 'Cursor', CODEX: 'Codex' }
+
+/**
+ * 재생보다 먼저 읽히는 요약. 면접관이 "이 사람이 AI 결과를 그대로 받아쓰는지, 리뷰어처럼 판단하는지"를
+ * 숫자로 먼저 보게 한다. 분석에서 나온 숫자만 쓴다.
+ */
 export function FilmSummary({ film }: { film: PublicFilm }) {
   const { stats } = film
-  const metrics: Metric[] = []
-
-  if (stats.commits && stats.commits > 0) {
-    metrics.push({ label: '커밋', value: `${stats.commits}개` })
-  } else {
-    metrics.push({ label: '커밋', value: '없음', note: '세션 로그만으로 만든 필름' })
-  }
-
-  const apiCount = stats.apis ?? film.highlights.filter((h) => h.kind === 'API_CREATED').length
-  const routes = stats.apiRoutes ?? []
-  metrics.push({
-    label: '만든 API',
-    value: `${apiCount}개`,
-    note: routes.length > 0 ? `${routes[0]}${routes.length > 1 ? ` 외 ${routes.length - 1}개` : ''}` : undefined,
-    noteTitle: routes.join('\n'),
-  })
-
-  const tests = stats.tests
-  if (tests && tests.runs > 0) {
-    const last = tests.latest ? (tests.latest.status === 'PASSED' ? '마지막 통과' : '마지막 실패') : undefined
-    if (tests.largestCount) {
-      metrics.push({ label: '테스트', value: `${tests.largestCount}개`, note: [`${tests.runs}회 실행`, last].filter(Boolean).join(' · ') })
-    } else {
-      metrics.push({ label: '테스트 실행', value: `${tests.runs}회`, note: last })
-    }
-  } else {
-    metrics.push({ label: '테스트', value: '기록 없음' })
-  }
-
-  metrics.push({ label: '필름 길이', value: clock(film.totalSeconds), note: `장면 ${film.highlights.length}개` })
-
-  const when = period(film.startedAt, film.endedAt)
+  const j = stats.judgment
+  const when_ = period(film.startedAt, film.endedAt)
+  const tools = Object.keys(stats.sessionFormats ?? {}).map((f) => FORMAT_NAMES[f] ?? f)
 
   return (
     <header className="film-header">
-      <p className="wordmark">Run Film · 메이킹 필름</p>
+      <p className="wordmark">Run Film · AI와 일한 기록</p>
       <h1>{film.title}</h1>
       {film.description && <p className="film-description">{film.description}</p>}
-      {when && (
+      {when_ && (
         <p className="film-period">
-          {when}
-          {stats.sessions ? ` · AI 코딩 세션 ${stats.sessions}개` : ''}
+          {when_}
+          {stats.sessions ? ` · ${tools.length > 0 ? tools.join(', ') : 'AI 코딩'} 세션 ${stats.sessions}개` : ''}
         </p>
       )}
-      <dl className="metrics">
-        {metrics.map((m) => (
-          <div className="metric" key={m.label}>
-            <dt>{m.label}</dt>
-            <dd>
-              <span className="metric-value">{m.value}</span>
-              {m.note && (
-                <span className="metric-note" title={m.noteTitle}>
-                  {m.note}
-                </span>
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {j && j.requests > 0 && (
+        <>
+          <p className="headline">
+            요청 <strong>{j.requests}번</strong> 중 <strong>{j.judgments}번</strong>은 AI 결과를 그대로 받지 않고
+            고치게 하거나, 검증을 요구하거나, 거절하거나, 방향을 바꿨습니다.
+          </p>
+          <dl className="metrics">
+            {metrics(j).map((m) => (
+              <div className="metric" key={m.label}>
+                <dt>{m.label}</dt>
+                <dd>
+                  <span className="metric-value">{m.value}</span>
+                  {m.note && <span className="metric-note">{m.note}</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <FirstAndLast stats={j} />
+        </>
+      )}
     </header>
+  )
+}
+
+function metrics(j: JudgmentStats): Metric[] {
+  const kinds = Object.entries(j.correctionKinds)
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, n]) => `${correctionKindLabel(k)} ${n}`)
+  return [
+    {
+      label: '요청',
+      value: `${j.requests}번`,
+      note: j.approvals > 0 ? `"응"처럼 동의만 한 ${j.approvals}번 제외` : undefined,
+    },
+    { label: '수정 요청', value: `${j.corrections}번`, note: kinds.length > 0 ? kinds.join(' · ') : '없음' },
+    { label: '검증 요청', value: percent(j.verificationRatio), note: `요청 중 ${j.verifications}번` },
+    {
+      label: 'AI 제안 거절',
+      value: `${j.rejections}번`,
+      note: j.directionChanges > 0 ? `방향 전환 ${j.directionChanges}번` : undefined,
+    },
+  ]
+}
+
+/** 처음 요청과 최종 결과 사이: 무엇을 시작했고, 어디서 방향을 틀었고, 어떻게 끝났나 */
+function FirstAndLast({ stats }: { stats: JudgmentStats }) {
+  const final = stats.finalState
+  return (
+    <section className="arc" aria-label="처음 요청과 최종 결과">
+      <div className="arc-col">
+        <h2>처음 요청</h2>
+        {stats.firstRequest ? <p className="arc-text">{stats.firstRequest.text}</p> : <p className="arc-text">-</p>}
+      </div>
+      <div className="arc-col">
+        <h2>중간에 바꾼 것 {stats.turningPoints.length > 0 && <span>{stats.turningPoints.length}번</span>}</h2>
+        {stats.turningPoints.length === 0 ? (
+          <p className="arc-text arc-muted">방향 전환이나 거절 없이 진행했습니다.</p>
+        ) : (
+          <ol className="arc-points">
+            {stats.turningPoints.map((p) => (
+              <li key={p.at + p.text}>
+                <time dateTime={p.at}>{when(p.at)}</time>
+                <span className="arc-kind">{p.type === 'DIRECTION_CHANGE' ? '방향 전환' : '거절'}</span>
+                <span className="arc-point-text">{p.text}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+      <div className="arc-col">
+        <h2>최종 결과</h2>
+        <ul className="arc-final">
+          <li>커밋 {final.commits}개 · 바뀐 파일 {final.filesTouched}개</li>
+          {final.newRoutes.length > 0 && (
+            <li title={final.newRoutes.join('\n')}>
+              새 API {final.newRoutes.length}개: {final.newRoutes.slice(0, 2).join(', ')}
+              {final.newRoutes.length > 2 ? ' 외' : ''}
+            </li>
+          )}
+        </ul>
+        <TestResultBadge badge={final.lastTest ?? undefined} emptyText="테스트 실행 기록 없음" light />
+      </div>
+    </section>
   )
 }

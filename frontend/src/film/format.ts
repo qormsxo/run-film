@@ -1,18 +1,48 @@
-import type { Highlight } from '../api/film'
+import type { JudgmentLabel, JudgmentType } from '../api/film'
 
-export function kindLabel(h: Highlight): string {
-  switch (h.kind) {
-    case 'API_CREATED':
-      return h.details.first ? '첫 API' : 'API 추가'
-    case 'TEST_RED_TO_GREEN':
-      return '테스트 통과'
-    case 'LARGE_REFACTOR':
-      return '리팩터링'
-    case 'NEW_MODULE':
-      return '새 모듈'
-    case 'ERROR_RESOLVED':
-      return '에러 해결'
-  }
+export const TYPE_LABELS: Record<JudgmentType, string> = {
+  REQUEST: '요청',
+  CORRECTION: '수정 요청',
+  VERIFICATION: '검증 요청',
+  DECISION: '거절과 결정',
+  DIRECTION_CHANGE: '방향 전환',
+}
+
+const SUBTYPE_LABELS: Record<string, string> = {
+  'CORRECTION/BUG': '버그',
+  'CORRECTION/PERFORMANCE': '성능',
+  'CORRECTION/DESIGN': '설계',
+  'CORRECTION/SECURITY': '보안',
+  'CORRECTION/NAMING': '표현',
+  'CORRECTION/UX': '화면',
+  'CORRECTION/OTHER': '기타',
+  'VERIFICATION/TEST': '테스트',
+  'VERIFICATION/EDGE_CASE': '엣지 케이스',
+  'VERIFICATION/RUN': '직접 실행',
+  'DECISION/REJECT': '거절',
+  'DECISION/CHOOSE': '선택',
+  'DECISION/APPROVE': '승인',
+  'REQUEST/DECOMPOSED': '나눠서 요청',
+  'REQUEST/QUESTION': '질문',
+}
+
+export function subtypeLabel(type: JudgmentType, subtype: string | null): string | null {
+  return subtype ? (SUBTYPE_LABELS[`${type}/${subtype}`] ?? null) : null
+}
+
+/** "수정 요청 · 버그" */
+export function labelText(label: Pick<JudgmentLabel, 'type' | 'subtype'>): string {
+  const sub = subtypeLabel(label.type, label.subtype)
+  return sub ? `${TYPE_LABELS[label.type]} · ${sub}` : TYPE_LABELS[label.type]
+}
+
+/** 수정 요청 세부 유형 코드 → 이름 */
+export function correctionKindLabel(kind: string): string {
+  return SUBTYPE_LABELS[`CORRECTION/${kind}`] ?? kind
+}
+
+export function percent(ratio: number): string {
+  return `${Math.round(ratio * 100)}%`
 }
 
 const CHANGE_LABELS: Record<string, string> = {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type Player = {
   index: number
-  /** 현재 장면에서 지난 시간 (초) */
+  /** 지금 보여 주는 판단에서 지난 시간 (초) */
   elapsed: number
   playing: boolean
   ended: boolean
@@ -14,7 +14,7 @@ export type Player = {
 }
 
 /**
- * 장면 길이(초) 목록을 받아 트레일러처럼 순서대로 넘긴다.
+ * 판단마다 보여 줄 시간(초) 목록을 받아 순서대로 넘긴다.
  * requestAnimationFrame으로 시간을 재므로 탭이 가려지면 브라우저가 멈춰 주고,
  * 돌아왔을 때 한꺼번에 건너뛰지 않도록 프레임 간격을 250ms로 자른다.
  */
@@ -77,7 +77,7 @@ export function usePlayer(durations: number[], autoplay: boolean): Player {
   const pause = useCallback(() => setPlaying(false), [])
   const next = useCallback(() => goTo(index + 1), [goTo, index])
   const prev = useCallback(() => {
-    // 장면 앞부분이 아니면 먼저 그 장면의 처음으로
+    // 앞부분이 아니면 먼저 지금 판단의 처음으로
     if (elapsedRef.current > 2) goTo(index)
     else goTo(index - 1)
   }, [goTo, index])

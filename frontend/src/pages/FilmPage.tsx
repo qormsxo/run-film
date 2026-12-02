@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { fetchFilm, FilmNotFoundError, type PublicFilm } from '../api/film'
-import { ChapterList } from '../film/ChapterList'
 import { FilmSummary } from '../film/FilmSummary'
+import { FlowList } from '../film/FlowList'
 import { Stage } from '../film/Stage'
 import { usePlayer } from '../film/usePlayer'
 import '../film/film.css'
@@ -71,7 +71,7 @@ export function FilmPage({ slug }: { slug: string }) {
   if (film.status === 'ANALYZING') {
     return (
       <Notice title={`"${film.title}" 필름을 만드는 중입니다`}>
-        세션 로그와 커밋을 분석하고 있습니다. 끝나면 이 화면이 자동으로 바뀝니다.
+        세션 로그와 커밋에서 사용자의 판단을 골라내고 있습니다. 끝나면 이 화면이 자동으로 바뀝니다.
       </Notice>
     )
   }
@@ -121,7 +121,7 @@ function ReadyFilm({ film }: { film: PublicFilm }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onKey])
 
-  const scene = film.highlights[player.index]
+  const current = film.highlights[player.index]
 
   return (
     <main className="film">
@@ -129,7 +129,7 @@ function ReadyFilm({ film }: { film: PublicFilm }) {
       {film.highlights.length === 0 ? (
         <section className="stage stage--empty">
           <p>
-            하이라이트로 고를 만한 순간을 찾지 못했습니다. 새 API, 테스트 통과, 리팩터링 같은 순간이 로그에 있어야 장면이
+            보여 줄 사용자 메시지를 찾지 못했습니다. 세션 로그에 사용자가 AI에게 보낸 메시지가 있어야 필름이
             만들어집니다.
           </p>
         </section>
@@ -137,15 +137,19 @@ function ReadyFilm({ film }: { film: PublicFilm }) {
         <>
           <Stage highlights={film.highlights} totalSeconds={film.totalSeconds} player={player} />
           <p className="visually-hidden" aria-live="polite">
-            장면 {player.index + 1} / {film.highlights.length}: {scene.title}
+            판단 {player.index + 1} / {film.highlights.length}: {current.title}
           </p>
-          <ChapterList highlights={film.highlights} index={player.index} onSelect={goTo} />
+          <FlowList turns={film.turns ?? []} highlights={film.highlights} index={player.index} onSelect={goTo} />
         </>
       )}
       <footer className="film-footer">
         <p>
-          AI 코딩 세션 로그와 git 기록에서 자동으로 만든 필름입니다.
+          AI 코딩 세션 로그와 git 기록을 규칙으로 분석해 만든 필름입니다. AI가 쓴 요약이 아니며, 분류마다 근거가 된
+          표현을 함께 보여 줍니다.
           {film.stats.maskedSecrets ? ` API 키·비밀번호 같은 민감 정보 ${film.stats.maskedSecrets}건은 가려져 있습니다.` : ''}
+        </p>
+        <p>
+          <a href="/">내 로그로 필름 만들기</a>
         </p>
       </footer>
     </main>
@@ -155,7 +159,7 @@ function ReadyFilm({ film }: { film: PublicFilm }) {
 function Notice({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <main className="film film--notice">
-      <p className="wordmark">Run Film · 메이킹 필름</p>
+      <p className="wordmark">Run Film · AI와 일한 기록</p>
       <h1>{title}</h1>
       {children && <p className="notice-body">{children}</p>}
     </main>
