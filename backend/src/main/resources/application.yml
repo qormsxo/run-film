@@ -49,6 +49,10 @@ runfilm:
     # true면 HighlightNarrator 구현 빈(예: LLM 요약)으로 제목·설명을 다시 쓴다. 빈이 없으면 시작할 때 실패한다.
     llm-narration: false
 
+  judgment:
+    # true면 LlmTurnClassifier 구현 빈이 있을 때 사용자 턴 분류를 LLM으로 다시 판정한다. 빈이 없으면 규칙 분류만 쓴다.
+    llm-classification: false
+
   upload:
     # 설정하면 POST /api/films에 같은 값의 X-Upload-Token 헤더가 필요하다 (공개 서버에서는 꼭 설정)
     required-token: ${RUNFILM_UPLOAD_TOKEN:}
