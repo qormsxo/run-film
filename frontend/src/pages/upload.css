@@ -1,0 +1,516 @@
+/*
+ * 업로드 화면. 필름 화면과 같은 종이 바탕·잉크 색을 쓴다.
+ * 강조색(호박색)은 "필름 만들기" 버튼과 진행 막대에만 쓴다.
+ */
+
+.upload {
+  --paper: #f6f5f2;
+  --surface: #fdfcfa;
+  --ink: #1d1c1a;
+  --ink-muted: #5f5b55;
+  --rule: #dedbd4;
+  --accent: #e8a33d;
+  --accent-hover: #f0b55a;
+  --error: #b3261e;
+  --ok: #1a7f37;
+  --mono: ui-monospace, 'SFMono-Regular', 'D2Coding', Consolas, 'Liberation Mono', monospace;
+
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 24px 64px;
+  color: var(--ink);
+}
+
+:root:has(.upload) {
+  background: #f6f5f2;
+}
+
+.upload .wordmark {
+  margin: 0 0 16px;
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.upload h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 4vw, 2.375rem);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.upload-lead {
+  margin: 14px 0 0;
+  max-width: 62ch;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: var(--ink-muted);
+}
+
+.upload-lead strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---- 폼 ---- */
+
+.upload-form {
+  margin-top: 36px;
+}
+
+.field {
+  margin: 0;
+  padding: 24px 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  min-width: 0;
+}
+
+.field legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 0;
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+.field legend + * {
+  clear: left;
+}
+
+.optional {
+  margin-left: 8px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.field-help {
+  margin: 0 0 10px;
+  color: var(--ink-muted);
+}
+
+.hint {
+  margin: 10px 0 0;
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.field-error,
+.form-error {
+  margin: 10px 0 0;
+  font-size: 0.9375rem;
+  color: var(--error);
+}
+
+.form-error {
+  padding: 12px 16px;
+  border: 1px solid rgba(179, 38, 30, 0.35);
+  border-radius: 8px;
+  background: #fff;
+}
+
+/* ---- 도구 고르기 ---- */
+
+.tool-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.tool-tab input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tool-tab span {
+  display: inline-block;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 7px;
+  font-size: 0.9375rem;
+  line-height: 24px;
+  cursor: pointer;
+}
+
+.tool-tab span:hover {
+  background: #efede8;
+}
+
+.tool-tab input:checked + span {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+
+.tool-tab input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.guide {
+  margin-top: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.guide-title {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.guide-paths {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.guide-paths div {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.guide-paths dt {
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.guide-paths dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.guide-steps {
+  margin: 12px 0 0;
+  padding-left: 1.25em;
+  line-height: 1.6;
+}
+
+.guide-steps code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #ecebe6;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+.guide-note {
+  margin: 10px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+
+/* ---- 복사 ---- */
+
+.copy-line {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  gap: 8px;
+}
+
+.copy-line code {
+  min-width: 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #ecebe6;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.copy-button,
+.picker-remove,
+.secondary {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.copy-button:hover,
+.picker-remove:hover,
+.secondary:hover {
+  background: #efede8;
+}
+
+/* ---- 파일 고르기 ---- */
+
+.picker {
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px dashed #c9c5bc;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.picker--dragging {
+  border-color: var(--ink);
+  background: #efede8;
+}
+
+.picker-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.picker-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.picker-button:hover {
+  background: #efede8;
+}
+
+.picker-input:focus-visible + .picker-button {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.picker-drop {
+  margin-left: 12px;
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.picker-files {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.picker-files li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+  font-size: 0.9375rem;
+}
+
+.picker-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker-size {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+/* ---- 글 입력 ---- */
+
+.text-field + .text-field {
+  margin-top: 16px;
+}
+
+.text-field label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.text-field input,
+.text-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #c9c5bc;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.text-field textarea {
+  resize: vertical;
+}
+
+.text-field input:focus-visible,
+.text-field textarea:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.text-field [aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+/* ---- 보내기 ---- */
+
+.submit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+
+.submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 160px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #1d1c1a;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.submit:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.submit:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.submit:focus-visible,
+.secondary:focus-visible,
+.copy-button:focus-visible,
+.picker-remove:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.progress {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.progress-track {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform 300ms ease-out;
+}
+
+.progress-label {
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+/* ---- 완료 ---- */
+
+.done {
+  margin-top: 36px;
+  padding: 24px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.done h2 {
+  margin: 0 0 8px;
+  font-size: 1.375rem;
+}
+
+.done p {
+  margin: 0 0 12px;
+}
+
+.done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 16px;
+}
+
+.done .secondary {
+  min-height: 48px;
+  padding: 0 20px;
+  font-size: 0.9375rem;
+}
+
+.server-status {
+  margin: 40px 0 0;
+  font-size: 0.8125rem;
+}
+
+.server-status.up {
+  color: var(--ink-muted);
+}
+
+.server-status.down {
+  color: var(--error);
+}
+
+@media (max-width: 640px) {
+  .upload {
+    padding: 28px 16px 48px;
+  }
+
+  .guide-paths div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .picker-drop {
+    display: block;
+    margin: 8px 0 0;
+  }
+
+  .submit {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill {
+    transition: none;
+  }
+}

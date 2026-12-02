@@ -260,6 +260,16 @@ class FilmApiIntegrationTest {
         }
 
         @Test
+        void 업로드_화면용_설정을_준다() throws Exception {
+            JsonNode options = body(mvc.perform(get("/api/films/options")).andExpect(status().isOk()));
+
+            assertThat(options.get("tokenRequired").asBoolean()).isFalse();
+            assertThat(options.get("maxSessionFiles").asInt()).isEqualTo(20);
+            assertThat(options.get("maxSessionLogMb").asLong()).isEqualTo(50);
+            assertThat(options.get("formats").toString()).contains("CLAUDE_CODE", "CURSOR", "CODEX");
+        }
+
+        @Test
         void Cursor와_Codex_로그도_형식을_알아서_분석한다() throws Exception {
             JsonNode created = body(mvc.perform(upload(
                             sessionLog("cursor.jsonl", resource("/fixtures/cursor/transcript-basic.jsonl")),
