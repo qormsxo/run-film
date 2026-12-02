@@ -70,7 +70,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod logs cloudflared 
 
 ## 5. 데모 필름 만들기 (내 PC에서)
 
-세션 로그는 내 PC의 `~/.claude/projects/`에 있으므로 스크립트는 **내 PC에서** 실행합니다.
+세션 로그는 내 PC의 `~/.claude/projects/`에 있으므로 스크립트는 **내 PC에서** 실행합니다. (다른 필름은 `https://runfilm.<내 도메인>` 업로드 화면에서 파일을 골라 만들어도 됩니다. Cursor·Codex 로그도 받습니다.)
 
 ```powershell
 .\scripts\make-demo-film.ps1 -Server https://runfilm.<내 도메인> -UploadToken "<RUNFILM_UPLOAD_TOKEN 값>" -UpdateReadme
@@ -79,7 +79,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod logs cloudflared 
 스크립트는 다음을 차례로 합니다.
 
 1. 세션 로그를 모읍니다 (파일당 50MB, 합계 95MB, 20개까지. 넘으면 오래된 것부터 뺌).
-2. 프로젝트가 git 저장소면 bundle을 같이 올립니다. 커밋·리팩터링·새 모듈 장면은 git 기록이 있어야 나옵니다.
+2. 프로젝트가 git 저장소면 bundle을 같이 올립니다. git 기록이 있으면 판단마다 "그 뒤에 바뀐 것"에 커밋과 새 API가 근거로 붙습니다.
 3. 분석을 기다립니다.
 4. 공개 필름에 내 Windows 사용자 이름, git 이메일, git 이름이 남았는지 검사합니다. 남아 있으면 경고하고 README를 바꾸지 않습니다.
 5. README의 `<!-- demo-film:start -->` ~ `<!-- demo-film:end -->` 자리에 링크를 넣습니다.

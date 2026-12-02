@@ -22,7 +22,7 @@ param(
     [string] $UploadToken = $env:RUNFILM_UPLOAD_TOKEN,
     [string] $ProjectDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
     [string] $Title = 'Run Film',
-    [string] $Description = 'AI 코딩 세션 로그를 면접관용 2분짜리 메이킹 필름으로 만드는 서비스. 이 필름은 Run Film이 자기 자신을 만든 과정입니다.',
+    [string] $Description = 'AI 코딩 세션 로그에서 개발자가 AI에게 무엇을 요청하고, 고치게 하고, 검증하게 했는지 보여 주는 서비스. 이 필름은 Run Film을 만든 개발 세션입니다.',
     [switch] $UpdateReadme,
     [string] $ReadmePath = '',
     [int] $MaxFiles = 20,
@@ -105,7 +105,7 @@ try {
             Write-Host ("  {0:N1} KB" -f ($size / 1KB))
         }
     } else {
-        Write-Host "`n(git 저장소가 아니라 세션 로그만 올립니다. 커밋·리팩터링·새 모듈 장면은 git 기록이 있어야 나옵니다)"
+        Write-Host "`n(git 저장소가 아니라 세션 로그만 올립니다. git 기록이 있으면 판단마다 커밋과 새 API가 근거로 붙습니다)"
     }
 
     # ---- 3. 업로드 ----
@@ -158,7 +158,7 @@ try {
 
     # ---- 6. README ----
     $length = '{0}:{1:D2}' -f [math]::Floor($film.totalSeconds / 60), ($film.totalSeconds % 60)
-    $line = "**데모**: [Run Film이 자기 자신을 만든 과정 ($length, 장면 $($film.highlights.Count)개)]($($created.shareUrl))"
+    $line = "**데모**: [Run Film이 자기 자신을 만든 과정 ($length, 판단 $($film.highlights.Count)개)]($($created.shareUrl))"
     if ($UpdateReadme) {
         if ($leaks.Count -gt 0) {
             Write-Warning 'README는 바꾸지 않았습니다 (위 경고를 먼저 확인하세요)'
