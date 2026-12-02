@@ -1,5 +1,7 @@
 package dev.runfilm.film.domain;
 
+import dev.runfilm.ingest.session.SessionLogFormat;
+
 /**
  * 필름에 올라온 입력 하나.
  *
@@ -17,6 +19,34 @@ public record SourceFile(
         String location) {
 
     public enum SourceKind {
-        CLAUDE_CODE_JSONL, GIT_BUNDLE, GIT_PATH
+        CLAUDE_CODE_JSONL(SessionLogFormat.CLAUDE_CODE),
+        CURSOR_JSONL(SessionLogFormat.CURSOR),
+        CODEX_JSONL(SessionLogFormat.CODEX),
+        GIT_BUNDLE(null),
+        GIT_PATH(null);
+
+        private final SessionLogFormat sessionFormat;
+
+        SourceKind(SessionLogFormat sessionFormat) {
+            this.sessionFormat = sessionFormat;
+        }
+
+        /** 세션 로그면 그 형식, git 입력이면 null */
+        public SessionLogFormat sessionFormat() {
+            return sessionFormat;
+        }
+
+        public boolean isSessionLog() {
+            return sessionFormat != null;
+        }
+
+        public static SourceKind sessionLog(SessionLogFormat format) {
+            for (SourceKind kind : values()) {
+                if (kind.sessionFormat == format) {
+                    return kind;
+                }
+            }
+            throw new IllegalArgumentException(format.name());
+        }
     }
 }

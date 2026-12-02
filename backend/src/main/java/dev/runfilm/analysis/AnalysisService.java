@@ -18,9 +18,9 @@ import dev.runfilm.film.domain.SourceFile;
 import dev.runfilm.film.domain.SourceFileRepository;
 import dev.runfilm.highlight.HighlightEngine;
 import dev.runfilm.highlight.HighlightReel;
-import dev.runfilm.ingest.claudecode.ClaudeCodeSessionParser;
-import dev.runfilm.ingest.claudecode.SessionParseException;
-import dev.runfilm.ingest.claudecode.SessionParseResult;
+import dev.runfilm.ingest.session.SessionParseException;
+import dev.runfilm.ingest.session.SessionLogParsers;
+import dev.runfilm.ingest.session.SessionParseResult;
 import dev.runfilm.ingest.git.GitCommit;
 import dev.runfilm.ingest.git.GitHistory;
 import dev.runfilm.ingest.git.GitHistoryReader;
@@ -54,7 +54,7 @@ public class AnalysisService {
     private final SourceFileRepository sourceFiles;
     private final LocalFileStorage storage;
     private final StorageProperties storageProperties;
-    private final ClaudeCodeSessionParser sessionParser;
+    private final SessionLogParsers sessionParsers;
     private final GitRepositoryOpener repositoryOpener;
     private final GitHistoryReader historyReader;
     private final TimelineMasker masker;
@@ -64,7 +64,7 @@ public class AnalysisService {
 
     public AnalysisService(JobRepository jobs, FilmRepository films, SourceFileRepository sourceFiles,
                            LocalFileStorage storage, StorageProperties storageProperties,
-                           ClaudeCodeSessionParser sessionParser, GitRepositoryOpener repositoryOpener,
+                           SessionLogParsers sessionParsers, GitRepositoryOpener repositoryOpener,
                            GitHistoryReader historyReader, TimelineMasker masker, TimelineMerger merger,
                            HighlightEngine highlightEngine, AnalysisResultWriter writer) {
         this.jobs = jobs;
@@ -72,7 +72,7 @@ public class AnalysisService {
         this.sourceFiles = sourceFiles;
         this.storage = storage;
         this.storageProperties = storageProperties;
-        this.sessionParser = sessionParser;
+        this.sessionParsers = sessionParsers;
         this.repositoryOpener = repositoryOpener;
         this.historyReader = historyReader;
         this.masker = masker;
@@ -115,7 +115,7 @@ public class AnalysisService {
         Set<String> sessionIds = new LinkedHashSet<>();
         int invalidLines = 0;
         for (SourceFile source : sources) {
-            if (source.kind() != SourceFile.SourceKind.CLAUDE_CODE_JSONL) {
+            if (!source.kind().isSessionLog()) {
                 continue;
             }
             SessionParseResult parsed = parseSession(source);
@@ -139,7 +139,7 @@ public class AnalysisService {
         List<GitCommit> commits = masked.commits();
 
         if (sessionEvents.isEmpty() && commits.isEmpty()) {
-            throw new AnalysisException("분석할 이벤트가 없습니다. Claude Code 세션 로그(.jsonl)가 맞는지 확인하세요.");
+            throw new AnalysisException("분석할 이벤트가 없습니다. Claude Code·Cursor·Codex 세션 로그(.jsonl)가 맞는지 확인하세요.");
         }
 
         jobs.progress(jobId, "MERGING", 60);
@@ -171,7 +171,8 @@ public class AnalysisService {
             throw new AnalysisException(source.originalName() + ": 원본 파일이 없습니다");
         }
         try (InputStream in = storage.open(source.storageKey())) {
-            SessionParseResult result = sessionParser.parse(in, stripExtension(source.originalName()));
+            SessionParseResult result = sessionParsers.get(source.kind().sessionFormat())
+                    .parse(in, stripExtension(source.originalName()));
             sourceFiles.markParsed(source.id());
             return result;
         } catch (IOException e) {

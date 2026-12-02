@@ -1,4 +1,4 @@
-package dev.runfilm.ingest.claudecode;
+package dev.runfilm.ingest.session;
 
 import java.util.List;
 

@@ -18,6 +18,8 @@ import dev.runfilm.ingest.git.GitIngestException;
 import dev.runfilm.ingest.git.GitIngestProperties;
 import dev.runfilm.ingest.git.GitRepositoryOpener;
 import dev.runfilm.ingest.git.OpenedRepository;
+import dev.runfilm.ingest.session.SessionLogFormat;
+import dev.runfilm.ingest.session.SessionLogFormatDetector;
 import dev.runfilm.storage.FileTooLargeException;
 import dev.runfilm.storage.LocalFileStorage;
 import dev.runfilm.storage.StoredFile;
@@ -117,7 +119,7 @@ public class FilmUploadService {
                     storage.delete(stored.key()); // 같은 파일을 두 번 올린 경우 하나만 쓴다
                     continue;
                 }
-                pending.add(new Pending(SourceKind.CLAUDE_CODE_JSONL, displayName(file), stored.sizeBytes(),
+                pending.add(new Pending(SourceKind.sessionLog(detectFormat(file)), displayName(file), stored.sizeBytes(),
                         stored.sha256(), stored.key(), null));
             }
             if (command.repoBundle() != null) {
@@ -172,9 +174,7 @@ public class FilmUploadService {
                 throw UploadRejectedException.tooLarge(name + ": 세션 로그 하나는 최대 "
                         + uploads.maxSessionLogSize().toMegabytes() + "MB입니다");
             }
-            if (!startsWithJsonObject(log)) {
-                throw UploadRejectedException.badRequest(name + ": JSON Lines 형식이 아닙니다");
-            }
+            detectFormat(log);
             total += log.getSize();
         }
 
@@ -210,6 +210,20 @@ public class FilmUploadService {
             throw UploadRejectedException.badRequest(e.getMessage());
         } catch (InvalidPathException e) {
             throw UploadRejectedException.badRequest("올바른 경로가 아닙니다");
+        }
+    }
+
+    /** 앞부분을 보고 Claude Code·Cursor·Codex 중 어느 로그인지 고른다. 알 수 없으면 400 */
+    static SessionLogFormat detectFormat(MultipartFile file) {
+        String name = displayName(file);
+        if (!startsWithJsonObject(file)) {
+            throw UploadRejectedException.badRequest(name + ": JSON Lines 형식이 아닙니다");
+        }
+        try (InputStream in = file.getInputStream()) {
+            return SessionLogFormatDetector.detect(in).orElseThrow(() -> UploadRejectedException.badRequest(
+                    name + ": Claude Code, Cursor, Codex 중 어느 세션 로그인지 알 수 없습니다"));
+        } catch (IOException e) {
+            throw UploadRejectedException.badRequest(name + ": 파일을 읽을 수 없습니다");
         }
     }
 

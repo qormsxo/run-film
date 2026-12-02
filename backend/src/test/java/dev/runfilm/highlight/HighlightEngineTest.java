@@ -13,7 +13,7 @@ import java.util.List;
 import dev.runfilm.highlight.narration.HighlightNarrator;
 import dev.runfilm.highlight.narration.Narration;
 import dev.runfilm.ingest.claudecode.ClaudeCodeSessionParser;
-import dev.runfilm.ingest.claudecode.SessionParserProperties;
+import dev.runfilm.ingest.session.SessionParserProperties;
 import dev.runfilm.ingest.git.GitCommit;
 import dev.runfilm.ingest.git.GitFileChange;
 import dev.runfilm.ingest.timeline.TimelineEvent;

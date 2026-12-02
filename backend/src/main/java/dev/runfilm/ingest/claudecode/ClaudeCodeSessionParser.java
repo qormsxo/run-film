@@ -19,6 +19,12 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import dev.runfilm.ingest.session.SessionLogFormat;
+import dev.runfilm.ingest.session.SessionLogParser;
+import dev.runfilm.ingest.session.SessionParseException;
+import dev.runfilm.ingest.session.SessionParseResult;
+import dev.runfilm.ingest.session.PromptText;
+import dev.runfilm.ingest.session.SessionParserProperties;
 import dev.runfilm.ingest.timeline.EventType;
 import dev.runfilm.ingest.timeline.TimelineEvent;
 import org.springframework.stereotype.Component;
@@ -34,7 +40,7 @@ import tools.jackson.databind.json.JsonMapper;
  * JSON 파싱 없이 건너뛴다. 깨진 줄은 예외 없이 세고 넘어간다.
  */
 @Component
-public class ClaudeCodeSessionParser {
+public class ClaudeCodeSessionParser implements SessionLogParser {
 
     private static final int MAX_WARNINGS = 20;
 
@@ -54,12 +60,23 @@ public class ClaudeCodeSessionParser {
     private static final String INTERRUPTED_PREFIX = "[Request interrupted by user";
     private static final String REJECTED_RESULT = "User rejected tool use";
     private static final String REJECTED_CONTENT_PREFIX = "The user doesn't want to proceed";
+    /** 거부하면서 사용자가 남긴 말 */
+    private static final Pattern REJECTION_REASON = Pattern.compile("the user said:\\s*(.+)", Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
+    /** AskUserQuestion 결과: "질문"="답" */
+    private static final Pattern ANSWER_PAIR = Pattern.compile("\"([^\"]*)\"\\s*=\\s*\"([^\"]*)\"");
+    private static final String ASK_TOOL = "AskUserQuestion";
+    private static final String PLAN_TOOL = "ExitPlanMode";
 
     private final JsonMapper mapper = JsonMapper.builder().build();
     private final SessionParserProperties properties;
 
     public ClaudeCodeSessionParser(SessionParserProperties properties) {
         this.properties = properties;
+    }
+
+    @Override
+    public SessionLogFormat format() {
+        return SessionLogFormat.CLAUDE_CODE;
     }
 
     public SessionParseResult parse(Path file) {
@@ -75,6 +92,7 @@ public class ClaudeCodeSessionParser {
     /**
      * @param fallbackSessionId 줄에 sessionId가 없을 때 쓸 값 (보통 파일 이름)
      */
+    @Override
     public SessionParseResult parse(InputStream in, String fallbackSessionId) {
         Context ctx = new Context(fallbackSessionId);
         BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
@@ -216,7 +234,15 @@ public class ClaudeCodeSessionParser {
             putText(attributes, "text", (name + " " + args).strip(), properties.maxTextChars());
         } else {
             putText(attributes, "text", text, properties.maxTextChars());
-            summary = summaryOf(text);
+            PromptText prompt = PromptText.split(text);
+            prompt.putInto(attributes, properties.maxTextChars());
+            if (!prompt.hasPasted()) {
+                summary = summaryOf(text);
+            } else if (!prompt.ownText().isEmpty()) {
+                summary = summaryOf(prompt.ownText());
+            } else {
+                summary = "[붙여 넣은 글] " + summaryOf(prompt.pastedText());
+            }
         }
         ctx.add(line, EventType.USER_PROMPT, summary, null, attributes);
     }
@@ -316,7 +342,7 @@ public class ClaudeCodeSessionParser {
         } else {
             type = EventType.TOOL_CALL;
             putText(attributes, "input", mapper.writeValueAsString(input), properties.maxTextChars());
-            summary = tool;
+            summary = toolCallSummary(tool, input);
         }
 
         if (id != null) {
@@ -337,6 +363,11 @@ public class ClaudeCodeSessionParser {
 
         boolean rejected = isError && (REJECTED_RESULT.equals(text(toolUseResult))
                 || output.startsWith(REJECTED_CONTENT_PREFIX));
+        String rejectionReason = rejected ? rejectionReason(output) : null;
+        if (call != null && !line.sidechain() && (ASK_TOOL.equals(tool) || PLAN_TOOL.equals(tool))) {
+            handleUserAnswer(id, tool, rejected, isError, rejectionReason, output, line, ctx);
+            return;
+        }
         Integer exitCode = null;
         if (!rejected && call != null && call.type() == EventType.COMMAND_RUN) {
             Matcher m = EXIT_CODE.matcher(output);
@@ -357,6 +388,7 @@ public class ClaudeCodeSessionParser {
         attributes.put("isError", isError);
         if (rejected) {
             attributes.put("rejected", true);
+            putText(attributes, "rejectionReason", rejectionReason, properties.maxTextChars());
         }
         if (exitCode != null) {
             attributes.put("exitCode", exitCode);
@@ -375,7 +407,7 @@ public class ClaudeCodeSessionParser {
         String label = tool == null ? "도구" : tool;
         String summary;
         if (rejected) {
-            summary = "거부됨 · " + label;
+            summary = "거부됨 · " + label + (rejectionReason == null ? "" : " · " + firstLine(rejectionReason));
         } else if (exitCode != null) {
             summary = "exit " + exitCode + " · " + firstLine(stripExitCodeLine(output));
         } else if (isError) {
@@ -387,6 +419,72 @@ public class ClaudeCodeSessionParser {
             summary = label + " · " + firstLine(output);
         }
         ctx.add(line, EventType.TOOL_RESULT, summary, call == null ? null : call.filePath(), attributes);
+    }
+
+    /**
+     * AI가 사용자에게 물은 질문(AskUserQuestion)의 답, 계획(ExitPlanMode)의 승인·반려.
+     * 도구 결과가 아니라 사용자의 결정이므로 {@link EventType#USER_ANSWER}로 낸다.
+     */
+    private void handleUserAnswer(String id, String tool, boolean rejected, boolean isError, String reason,
+                                  String output, Line line, Context ctx) {
+        Map<String, Object> attributes = new LinkedHashMap<>();
+        if (id != null) {
+            attributes.put("toolUseId", id);
+        }
+        attributes.put("tool", tool);
+        String summary;
+        if (PLAN_TOOL.equals(tool)) {
+            boolean approved = !rejected && !isError;
+            attributes.put("answerKind", "PLAN");
+            attributes.put("approved", approved);
+            putText(attributes, "reason", reason, properties.maxTextChars());
+            summary = approved ? "계획 승인" : "계획 반려" + (reason == null ? "" : " · " + firstLine(reason));
+        } else {
+            attributes.put("answerKind", "QUESTION");
+            if (rejected || isError) {
+                attributes.put("declined", true);
+                putText(attributes, "reason", reason, properties.maxTextChars());
+                summary = "질문에 답하지 않음" + (reason == null ? "" : " · " + firstLine(reason));
+            } else {
+                List<String> answers = new ArrayList<>();
+                List<String> pairs = new ArrayList<>();
+                Matcher m = ANSWER_PAIR.matcher(output);
+                while (m.find()) {
+                    answers.add(m.group(2));
+                    pairs.add(m.group(1) + " → " + m.group(2));
+                }
+                putText(attributes, "answer", pairs.isEmpty() ? output : String.join("\n", pairs), properties.maxTextChars());
+                summary = "선택 · " + (answers.isEmpty() ? firstLine(output) : String.join(", ", answers));
+            }
+        }
+        ctx.add(line, EventType.USER_ANSWER, summary, null, attributes);
+    }
+
+    private String toolCallSummary(String tool, JsonNode input) {
+        if (ASK_TOOL.equals(tool)) {
+            JsonNode questions = input.get("questions");
+            if (questions != null && questions.isArray() && !questions.isEmpty()) {
+                String question = text(questions.get(0).get("question"));
+                if (question != null) {
+                    return "질문 · " + firstLine(question);
+                }
+            }
+        } else if (PLAN_TOOL.equals(tool)) {
+            String plan = text(input.get("plan"));
+            if (plan != null) {
+                return "계획 제안 · " + summaryOf(plan).replaceFirst("^#+\\s*", "");
+            }
+        }
+        return tool;
+    }
+
+    private static String rejectionReason(String output) {
+        Matcher m = REJECTION_REASON.matcher(output);
+        if (!m.find()) {
+            return null;
+        }
+        String reason = m.group(1).strip();
+        return reason.isEmpty() ? null : reason;
     }
 
     // ---- 도우미 ----

@@ -16,6 +16,9 @@ import java.util.List;
 import java.util.Map;
 
 import dev.runfilm.ingest.git.GitCommit;
+import dev.runfilm.ingest.session.SessionParseException;
+import dev.runfilm.ingest.session.SessionParseResult;
+import dev.runfilm.ingest.session.SessionParserProperties;
 import dev.runfilm.ingest.git.route.ApiRoute;
 import dev.runfilm.ingest.git.route.RouteFramework;
 import dev.runfilm.ingest.timeline.EventDetail;
@@ -239,14 +242,41 @@ class ClaudeCodeSessionParserTest {
         }
 
         @Test
-        void 붙여_넣은_글은_태그를_걷어_내고_요약한다() {
+        void 붙여_넣은_글만_있으면_표시를_붙여_요약한다() {
             String jsonl = """
                     {"type":"user","uuid":"u1","timestamp":"2026-11-30T10:00:00Z","sessionId":"s","origin":{"kind":"human"},"message":{"role":"user","content":"\\n\\n<pasted_content id=\\"1\\">\\n요구사항 첫 줄\\n둘째 줄\\n</pasted_content>"}}
                     """;
 
-            assertThat(parse(parser, jsonl).events())
-                    .extracting(TimelineEvent::summary)
-                    .containsExactly("요구사항 첫 줄");
+            TimelineEvent prompt = parse(parser, jsonl).events().getFirst();
+
+            assertThat(prompt.summary()).isEqualTo("[붙여 넣은 글] 요구사항 첫 줄");
+            assertThat(attrs(prompt))
+                    .containsEntry("ownText", "")
+                    .containsEntry("pastedText", "요구사항 첫 줄\n둘째 줄")
+                    .containsEntry("pastedCount", 1);
+        }
+
+        @Test
+        void 직접_쓴_글과_붙여_넣은_글을_나눈다() {
+            String jsonl = """
+                    {"type":"user","uuid":"u1","timestamp":"2026-11-30T10:00:00Z","sessionId":"s","origin":{"kind":"human"},"message":{"role":"user","content":"아니 이 에러부터 봐\\n<pasted_content id=\\"a\\">\\nNullPointerException at Foo\\n</pasted_content id=\\"a\\">\\n원인 찾아서 고쳐 줘"}}
+                    """;
+
+            TimelineEvent prompt = parse(parser, jsonl).events().getFirst();
+
+            assertThat(prompt.summary()).isEqualTo("아니 이 에러부터 봐");
+            assertThat(attrs(prompt))
+                    .containsEntry("ownText", "아니 이 에러부터 봐\n\n원인 찾아서 고쳐 줘")
+                    .containsEntry("pastedText", "NullPointerException at Foo");
+        }
+
+        @Test
+        void 붙여_넣은_글이_없으면_나눈_속성을_넣지_않는다() {
+            String jsonl = """
+                    {"type":"user","uuid":"u1","timestamp":"2026-11-30T10:00:00Z","sessionId":"s","message":{"role":"user","content":"테스트 고쳐 줘"}}
+                    """;
+
+            assertThat(attrs(parse(parser, jsonl).events().getFirst())).doesNotContainKeys("ownText", "pastedText");
         }
 
         @Test
@@ -375,5 +405,75 @@ class ClaudeCodeSessionParserTest {
                         tuple(EventType.TOOL_RESULT, "exit 0 · BUILD SUCCESSFUL in 12s"),
                         tuple(EventType.COMMIT, "fffffff feat: 로그인 API"),
                         tuple(EventType.FILE_WRITE, "Write README.md"));
+    }
+
+    @Nested
+    class 사용자_결정 {
+
+        static final String ASK = """
+                {"type":"assistant","uuid":"a1","timestamp":"2026-11-30T10:00:00Z","sessionId":"s","message":{"role":"assistant","content":[{"type":"tool_use","id":"t1","name":"AskUserQuestion","input":{"questions":[{"question":"인증 방식은?","options":[{"label":"JWT"},{"label":"세션"}]}]}}]}}
+                """;
+
+        @Test
+        void AI_질문에_고른_답을_USER_ANSWER로_낸다() {
+            String jsonl = ASK + """
+                    {"type":"user","uuid":"u1","timestamp":"2026-11-30T10:00:05Z","sessionId":"s","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"User has answered your questions: \\"인증 방식은?\\"=\\"세션\\". You can now continue with the user's answers in mind."}]}}
+                    """;
+
+            List<TimelineEvent> events = parse(parser, jsonl).events();
+
+            assertThat(events).extracting(TimelineEvent::type, TimelineEvent::summary).containsExactly(
+                    tuple(EventType.TOOL_CALL, "질문 · 인증 방식은?"),
+                    tuple(EventType.USER_ANSWER, "선택 · 세션"));
+            assertThat(attrs(events.get(1)))
+                    .containsEntry("answerKind", "QUESTION")
+                    .containsEntry("answer", "인증 방식은? → 세션");
+        }
+
+        @Test
+        void 질문을_거부하면_답하지_않음으로_남긴다() {
+            String jsonl = ASK + """
+                    {"type":"user","uuid":"u1","timestamp":"2026-11-30T10:00:05Z","sessionId":"s","toolUseResult":"User rejected tool use","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","is_error":true,"content":"The user doesn't want to proceed with this tool use. To tell you how to proceed, the user said:\\n둘 다 아니고 OAuth로 해"}]}}
+                    """;
+
+            TimelineEvent answer = parse(parser, jsonl).events().get(1);
+
+            assertThat(answer.type()).isEqualTo(EventType.USER_ANSWER);
+            assertThat(answer.summary()).isEqualTo("질문에 답하지 않음 · 둘 다 아니고 OAuth로 해");
+            assertThat(attrs(answer)).containsEntry("declined", true).containsEntry("reason", "둘 다 아니고 OAuth로 해");
+        }
+
+        @Test
+        void 계획_승인과_반려를_구분한다() {
+            String jsonl = """
+                    {"type":"assistant","uuid":"a1","timestamp":"2026-11-30T10:00:00Z","sessionId":"s","message":{"role":"assistant","content":[{"type":"tool_use","id":"p1","name":"ExitPlanMode","input":{"plan":"# 계획\\n1. 캐시 추가"}}]}}
+                    {"type":"user","uuid":"u1","timestamp":"2026-11-30T10:00:05Z","sessionId":"s","toolUseResult":"User rejected tool use","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"p1","is_error":true,"content":"The user doesn't want to proceed with this tool use. To tell you how to proceed, the user said:\\n캐시 말고 쿼리부터 고쳐"}]}}
+                    {"type":"assistant","uuid":"a2","timestamp":"2026-11-30T10:01:00Z","sessionId":"s","message":{"role":"assistant","content":[{"type":"tool_use","id":"p2","name":"ExitPlanMode","input":{"plan":"# 계획\\n1. 쿼리 개선"}}]}}
+                    {"type":"user","uuid":"u2","timestamp":"2026-11-30T10:01:05Z","sessionId":"s","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"p2","content":"User has approved your plan. You can now start coding."}]}}
+                    """;
+
+            List<TimelineEvent> events = parse(parser, jsonl).events();
+
+            assertThat(events).extracting(TimelineEvent::type, TimelineEvent::summary).containsExactly(
+                    tuple(EventType.TOOL_CALL, "계획 제안 · 계획"),
+                    tuple(EventType.USER_ANSWER, "계획 반려 · 캐시 말고 쿼리부터 고쳐"),
+                    tuple(EventType.TOOL_CALL, "계획 제안 · 계획"),
+                    tuple(EventType.USER_ANSWER, "계획 승인"));
+            assertThat(attrs(events.get(1))).containsEntry("approved", false);
+            assertThat(attrs(events.get(3))).containsEntry("approved", true);
+        }
+
+        @Test
+        void 도구를_거부하며_남긴_말을_이유로_담는다() {
+            String jsonl = """
+                    {"type":"assistant","uuid":"a1","timestamp":"2026-11-30T10:00:00Z","sessionId":"s","message":{"role":"assistant","content":[{"type":"tool_use","id":"b1","name":"Bash","input":{"command":"rm -rf build"}}]}}
+                    {"type":"user","uuid":"u1","timestamp":"2026-11-30T10:00:05Z","sessionId":"s","toolUseResult":"User rejected tool use","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"b1","is_error":true,"content":"The user doesn't want to proceed with this tool use. To tell you how to proceed, the user said:\\n지우지 말고 원인부터 찾아"}]}}
+                    """;
+
+            TimelineEvent result = parse(parser, jsonl).events().get(1);
+
+            assertThat(result.summary()).isEqualTo("거부됨 · Bash · 지우지 말고 원인부터 찾아");
+            assertThat(attrs(result)).containsEntry("rejectionReason", "지우지 말고 원인부터 찾아");
+        }
     }
 }
