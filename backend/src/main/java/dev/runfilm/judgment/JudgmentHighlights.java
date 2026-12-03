@@ -6,6 +6,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import dev.runfilm.highlight.Highlight;
 import dev.runfilm.highlight.HighlightKind;
@@ -22,7 +23,7 @@ import dev.runfilm.ingest.timeline.TimelineEvent;
  *   <li>확신도를 곱한다: × (0.6 + 0.4 × 확신도)</li>
  *   <li>근거가 있으면 더한다: 실패하던 테스트가 통과로 바뀜 +1.5, 테스트를 돌림 +0.5, 파일을 고침 +0.5, 유형이 둘 이상 +0.5</li>
  * </ul>
- * 제안에 동의만 한 턴은 후보로 만들지 않는다.
+ * 제안에 동의만 한 턴과 커밋·푸시만 시킨 턴은 후보로 만들지 않는다.
  */
 public final class JudgmentHighlights {
 
@@ -38,7 +39,7 @@ public final class JudgmentHighlights {
                                              List<TimelineEvent> timeline) {
         List<Highlight> candidates = new ArrayList<>();
         for (UserTurn turn : turns) {
-            if (turn.approval() || turn.labels().isEmpty()) {
+            if (turn.approval() || turn.labels().isEmpty() || isRoutine(turn)) {
                 continue;
             }
             candidates.add(of(turn, outcomes.get(turn.index()), timeline));
@@ -76,6 +77,20 @@ public final class JudgmentHighlights {
         Map<Object, Object> copy = new LinkedHashMap<>(label);
         copy.remove("phrase");
         return copy;
+    }
+
+    private static final Pattern GIT_WORD = Pattern.compile("커밋|푸시|푸쉬|commit|push", Pattern.CASE_INSENSITIVE);
+    private static final Pattern ROUTINE_WORDS = Pattern.compile(
+            "커밋|푸시|푸쉬|배포|commit|push|deploy|and|please|그리고|하고|해 ?주세요|해 ?줘|해라|해|줘|도|좀|그럼|이제|일단|작업|내용"
+                    + "|[\\s\\p{Punct}·]", Pattern.CASE_INSENSITIVE);
+
+    /** "커밋하고 푸시"처럼 판단할 것이 없는 마무리 지시. 붙은 말이 하나라도 더 있으면 해당하지 않는다. */
+    static boolean isRoutine(UserTurn turn) {
+        String text = turn.text();
+        return turn.pastedText().isBlank()
+                && turn.labels().stream().allMatch(l -> l.type() == TurnType.REQUEST)
+                && GIT_WORD.matcher(text).find()
+                && ROUTINE_WORDS.matcher(text).replaceAll("").isEmpty();
     }
 
     static Highlight of(UserTurn turn, TurnOutcome outcome, List<TimelineEvent> timeline) {

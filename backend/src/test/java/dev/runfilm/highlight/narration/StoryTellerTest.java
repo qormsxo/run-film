@@ -2,8 +2,16 @@ package dev.runfilm.highlight.narration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 
+import dev.runfilm.highlight.Highlight;
+import dev.runfilm.highlight.HighlightKind;
+import dev.runfilm.judgment.UserTurn;
 import org.junit.jupiter.api.Test;
 
 class StoryTellerTest {
@@ -49,5 +57,24 @@ class StoryTellerTest {
         assertThat(item("", "마스킹 기능을 구현함", "기록")).isNull();
         assertThat(item("", "자동으로 요약되도록 함", "기록")).isNull();
         assertThat(item("", "마스킹 기능을 요구함", "기록")).isNotNull();
+    }
+
+    @Test
+    void 긴_대화에서_뺄_말이_하나도_없으면_한_번_더_묻는다() {
+        List<UserTurn> turns = IntStream.range(0, 12).mapToObj(i -> new UserTurn(i, "s", i, Instant.EPOCH,
+                UserTurn.Kind.PROMPT, "기능 " + i, "", Set.of(), List.of(), List.of(), List.of(), false)).toList();
+        List<Highlight> candidates = turns.stream().map(t -> Highlight.candidate(HighlightKind.REQUEST, Instant.EPOCH,
+                "요청", "d", null, 1, t.index(), List.of(), Map.of("turn", t.index()))).toList();
+        AtomicInteger plans = new AtomicInteger();
+        StoryTeller retrying = new StoryTeller((rules, content, max) -> {
+            if (!content.startsWith("<기록>")) {
+                return "{\"situation\":\"\",\"decision\":\"기능을 요구함\"}";
+            }
+            String off = plans.incrementAndGet() == 1 ? "" : "5";
+            return "{\"offTopic\":[" + off + "],\"stages\":[{\"title\":\"기능\",\"turns\":[0,1,2]}]}";
+        });
+
+        assertThat(retrying.tell(turns, Map.of(), candidates).offTopic()).containsExactly(5);
+        assertThat(plans.get()).isEqualTo(2);
     }
 }

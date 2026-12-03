@@ -33,6 +33,8 @@ public class StoryTeller {
     static final int MAX_ITEMS = 12;
     private static final int MIN_ITEMS = 3;
     private static final String RETRY = "\n앞서 쓴 문장은 규칙에 맞지 않았어. 글에 있는 이름만 쓰고, decision은 개발자가 한 말로 끝내.";
+    private static final int OFF_TOPIC_EXPECTED = 10;
+    private static final String RETRY_OFF_TOPIC = "\n앞서 offTopic을 비워 뒀어. 메시지를 하나씩 다시 보고 프로젝트와 상관없는 번호를 offTopic에 넣어.";
     private static final int MAX_TURNS = 120;
     private static final int INPUT_CHARS = 40_000;
     private static final int TITLE_CHARS = 40;
@@ -121,11 +123,8 @@ public class StoryTeller {
         String content = describe(used, outcomes, byTurn);
         Set<Integer> known = used.stream().map(UserTurn::index).collect(Collectors.toSet());
         int target = Math.clamp(used.size() / 2, 1, 10);
-        Plan plan = null;
-        for (int attempt = 1; attempt <= ATTEMPTS && plan == null; attempt++) {
-            plan = parse(client.complete(RULES, "<기록>\n" + content + "</기록>\n위 기록을 JSON으로 정리해. turns는 모두 합쳐 "
-                    + target + "개쯤 골라.", MAX_TOKENS), content, known);
-        }
+        String request = "<기록>\n" + content + "</기록>\n위 기록을 JSON으로 정리해. turns는 모두 합쳐 " + target + "개쯤 골라.";
+        Plan plan = plan(request, content, known);
         if (plan == null) {
             log.warn("AI가 고른 단계를 쓸 수 없습니다");
             return null;
@@ -150,6 +149,23 @@ public class StoryTeller {
             return null;
         }
         return new Story(plan.project(), stages, plan.offTopic());
+    }
+
+    /**
+     * 긴 대화에 상관없는 말이 하나도 없는 일은 드물다. AI가 고르기를 건너뛴 것으로 보고 한 번 더 묻는다.
+     * 다시 물어도 없으면 먼저 받은 답을 쓴다.
+     */
+    private Plan plan(String request, String content, Set<Integer> known) {
+        Plan fallback = null;
+        for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
+            Plan plan = parse(client.complete(RULES, request + (fallback == null ? "" : RETRY_OFF_TOPIC), MAX_TOKENS),
+                    content, known);
+            if (plan != null && (!plan.offTopic().isEmpty() || known.size() < OFF_TOPIC_EXPECTED)) {
+                return plan;
+            }
+            fallback = plan != null ? plan : fallback;
+        }
+        return fallback;
     }
 
     /** 메시지 하나만 보고 쓴다. 두 번 다 쓸 수 없는 문장이면 null. */

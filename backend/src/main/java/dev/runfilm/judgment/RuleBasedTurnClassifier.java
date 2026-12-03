@@ -68,7 +68,11 @@ public class RuleBasedTurnClassifier implements TurnClassifier {
 
     private static final Pattern CORRECTION = Pattern.compile(
             "다시 ?(?:해|만들|작성|짜|봐)|고쳐|수정해|틀렸|틀린|잘못|안 ?(?:돼|되|됨|나와|나옴|보여|보임|떠|맞)"
-                    + "|이상해|이상하|깨져|깨짐|왜 .{0,30}?(?:안|못|이렇|그렇|저렇)|(?:^|\\s)별로(?:야|다|인데|네|임|\\s|$)|마음에 안"
+                    + "|이상해|이상하|깨져"
+                    // 결과물의 모양·정도를 지적하는 말: "너무 커 보여", "더 작게 해", "흰 틈도 지워줘"
+                    + "|너무 .{0,6}?(?:커|크|작|길|짧|많|적|넓|좁|밝|어두|어둡|복잡|어려)"
+                    + "|(?:더|좀) (?:작게|크게|짧게|길게|넓게|좁게|밝게|어둡게|간단하게|쉽게)"
+                    + "|(?:틈|여백|잔상|얼룩)(?:을|를|이|가|도)? ?(?:지워|없애|보여|생겨|남)|잘려|겹쳐|삐져|깨짐|왜 .{0,30}?(?:안|못|이렇|그렇|저렇)|(?:^|\\s)별로(?:야|다|인데|네|임|\\s|$)|마음에 안"
                     + "|\\bfix\\b|wrong|broken|doesn'?t work|not working|incorrect", FLAGS);
 
     /** 수정 요청 세부 유형. 위에서부터 먼저 걸린 것 */
@@ -84,7 +88,7 @@ public class RuleBasedTurnClassifier implements TurnClassifier {
         CORRECTION_KINDS.put("DESIGN", Pattern.compile(
                 "구조|설계|분리|책임|레이어|인터페이스|의존|중복|추상화|패키지|모듈|아키텍처|refactor|coupling", FLAGS));
         CORRECTION_KINDS.put("UX", Pattern.compile(
-                "버튼|화면|입력 ?창|페이지|레이아웃|디자인|색깔|색상|\\bui\\b|\\bux\\b|클릭|링크", FLAGS));
+                "버튼|화면|입력 ?창|크기|사진|이미지|그림|여백|틈|페이지|레이아웃|디자인|색깔|색상|\\bui\\b|\\bux\\b|클릭|링크", FLAGS));
         CORRECTION_KINDS.put("NAMING", Pattern.compile(
                 "이름|네이밍|용어|(?:라는|이라는|란) ?말|말투|표현|한글로|영어로|한국어로|문구|단어|rename|wording", FLAGS));
     }
