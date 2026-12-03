@@ -34,7 +34,8 @@ export type JudgmentLabel = {
   typeLabel?: string
   subtype: string | null
   subtypeLabel?: string | null
-  phrase: string
+  /** 이야기로 요약한 필름에는 없다 */
+  phrase?: string
   confidence: number
 }
 
@@ -62,16 +63,18 @@ export type Changed = {
   newRoutes: string[]
   testBefore: TestBadge | null
   testAfter: TestBadge | null
-  aiReply: string | null
+  aiReply?: string | null
 }
 
 export type JudgmentDetails = {
   turn: number
   primary: JudgmentLabel
   labels: JudgmentLabel[]
-  signals: string[]
-  saw: Saw[]
-  asked: Asked
+  /** 이야기로 요약한 필름에서 몇 번째 단계인가 (0부터). 이때 saw·asked·signals는 없다. */
+  stage?: number
+  signals?: string[]
+  saw?: Saw[]
+  asked?: Asked
   changed: Changed
   /** AI 요약. 요약을 껐거나 실패한 부분은 없다 */
   summary?: { saw?: string; asked?: string }
@@ -114,6 +117,14 @@ export type JudgmentStats = {
   }
 }
 
+/** AI가 쓴 단계별 이야기. 있으면 필름 어디에도 대화 원문이 없다. */
+export type Story = {
+  project: string
+  stages: { title: string; summary: string }[]
+  /** 프로젝트와 상관없어 뺀 메시지 수 */
+  offTopic: number
+}
+
 /** 분석 버전에 따라 없는 값이 있을 수 있어 선택 항목으로 둔다 */
 export type FilmStats = {
   sessions?: number
@@ -121,6 +132,7 @@ export type FilmStats = {
   commits?: number
   turns?: number
   judgment?: JudgmentStats
+  story?: Story
   sessionFormats?: Record<string, number>
   maskedSecrets?: number
 }

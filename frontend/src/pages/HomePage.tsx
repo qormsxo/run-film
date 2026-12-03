@@ -224,13 +224,13 @@ export function HomePage() {
               </legend>
               <label className="check">
                 <input type="checkbox" checked={aiSummary} onChange={(e) => setAiSummary(e.target.checked)} />
-                <span>긴 대화를 AI로 요약하기</span>
+                <span>AI로 대화를 단계별로 요약하기</span>
               </label>
               <p className="hint">
                 {options.aiProvider === 'cloudflare'
                   ? '켜면 필름에 뽑힌 대화를 Cloudflare AI로 보냅니다. 비밀번호 같은 값은 먼저 가리지만 다 가리지 못할 수 있습니다.'
                   : '켜면 이 서버 안에서 도는 AI가 요약합니다. 대화를 다른 회사로 보내지 않습니다.'}{' '}
-                요약하지 못한 부분은 원문이 나오고, 요약한 부분도 원문을 펼쳐 볼 수 있습니다.
+                프로젝트와 상관없는 말은 빼고 중요한 판단만 남기며, 대화 원문은 보여 주지 않습니다. 켜지 않거나 AI가 실패하면 대화 원문이 나옵니다.
               </p>
             </fieldset>
           )}

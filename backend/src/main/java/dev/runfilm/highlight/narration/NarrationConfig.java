@@ -10,12 +10,22 @@ import org.springframework.context.annotation.Configuration;
 class NarrationConfig {
 
     @Bean
-    HighlightNarrator highlightNarrator(@Value("${runfilm.highlight.llm-provider:cloudflare}") String provider,
-                                        CloudflareProperties cloudflare, OllamaProperties ollama) {
-        return new AiNarrator(switch (provider) {
+    SummaryClient summaryClient(@Value("${runfilm.highlight.llm-provider:cloudflare}") String provider,
+                                CloudflareProperties cloudflare, OllamaProperties ollama) {
+        return switch (provider) {
             case "cloudflare" -> new CloudflareSummaryClient(cloudflare);
             case "ollama" -> new OllamaSummaryClient(ollama);
             default -> throw new IllegalStateException("모르는 AI입니다: " + provider + " (cloudflare 또는 ollama)");
-        });
+        };
+    }
+
+    @Bean
+    HighlightNarrator highlightNarrator(SummaryClient client) {
+        return new AiNarrator(client);
+    }
+
+    @Bean
+    StoryTeller storyTeller(SummaryClient client) {
+        return new StoryTeller(client);
     }
 }

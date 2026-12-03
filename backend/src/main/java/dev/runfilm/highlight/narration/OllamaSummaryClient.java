@@ -15,12 +15,12 @@ final class OllamaSummaryClient implements SummaryClient {
     }
 
     @Override
-    public String summarize(String instructions, String content) {
+    public String complete(String instructions, String content, int maxTokens) {
         return http.post(properties.baseUrl() + "/api/chat", null, Map.of(
                         "model", properties.model(),
                         "stream", false,
                         "keep_alive", "10m",
-                        "options", Map.of("temperature", 0, "num_ctx", 8192, "num_predict", 300),
+                        "options", Map.of("temperature", 0, "num_ctx", 32768, "num_predict", maxTokens),
                         "messages", List.of(
                                 Map.of("role", "system", "content", instructions),
                                 Map.of("role", "user", "content", content))))

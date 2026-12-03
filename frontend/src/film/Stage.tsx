@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { Highlight, JudgmentLabel, Saw } from '../api/film'
+import type { Highlight, JudgmentLabel, Saw, Story } from '../api/film'
 import { DiffPreview } from './DiffPreview'
 import { Scrubber } from './Scrubber'
 import { TestResultBadge } from './TestResultBadge'
@@ -9,6 +9,7 @@ import type { Player } from './usePlayer'
 type Props = {
   highlights: Highlight[]
   totalSeconds: number
+  story?: Story
   player: Player
 }
 
@@ -20,9 +21,10 @@ const SAW_LABELS: Record<Saw['kind'], string> = {
 }
 
 /** 재생 화면: 지금 보여 주는 판단 하나 + 재생 조작 */
-export function Stage({ highlights, totalSeconds, player }: Props) {
+export function Stage({ highlights, totalSeconds, story, player }: Props) {
   const current = highlights[player.index]
   const position = current.offsetSeconds + player.elapsed
+  const stage = story?.stages[current.details.stage ?? -1]
   const isFirst = player.index === 0
   const isLast = player.index === highlights.length - 1
 
@@ -60,8 +62,22 @@ export function Stage({ highlights, totalSeconds, player }: Props) {
           <time dateTime={current.occurredAt}>{when(current.occurredAt)}</time>
         </p>
 
-        <SawBlock saw={current.details.saw} summary={current.details.summary?.saw} />
-        <AskedBlock highlight={current} />
+        {stage && (
+          <div className="moment-stage">
+            <h2>
+              {(current.details.stage ?? 0) + 1}단계. {stage.title}
+            </h2>
+            {stage.summary && <p>{stage.summary}</p>}
+          </div>
+        )}
+        {stage ? (
+          <StoryBlocks highlight={current} />
+        ) : (
+          <>
+            <SawBlock saw={current.details.saw ?? []} summary={current.details.summary?.saw} />
+            <AskedBlock highlight={current} />
+          </>
+        )}
         <ChangedBlock highlight={current} />
 
         {current.authorNote && <p className="moment-note">작성자 메모: {current.authorNote}</p>}
@@ -70,6 +86,42 @@ export function Stage({ highlights, totalSeconds, player }: Props) {
         </p>
       </article>
     </section>
+  )
+}
+
+/** 대화 원문 없이 AI가 요약한 것만 */
+function StoryBlocks({ highlight }: { highlight: Highlight }) {
+  const { summary } = highlight.details
+  return (
+    <>
+      {summary?.saw && (
+        <section className="step step--saw" aria-label="그때 상황">
+          <h3 className="step-label">그때 상황</h3>
+          <p className="saw-summary">{summary.saw}</p>
+        </section>
+      )}
+      <section className={`step step--asked${summary?.saw ? '' : ' step--first'}`} aria-label="개발자의 판단">
+        <h3 className="step-label">개발자의 판단</h3>
+        <Types highlight={highlight} />
+        <p className="asked-text">{summary?.asked}</p>
+      </section>
+    </>
+  )
+}
+
+/** 판단 유형 이름표 */
+function Types({ highlight }: { highlight: Highlight }) {
+  const { labels, primary } = highlight.details
+  const others = labels.filter((l) => !(l.type === primary.type && l.subtype === primary.subtype))
+  return (
+    <p className="asked-type">
+      <span className="asked-primary">{labelText(primary)}</span>
+      {others.map((l) => (
+        <span key={`${l.type}/${l.subtype}`} className={`asked-secondary ${typeClass(l.type)}`}>
+          {labelText(l)}
+        </span>
+      ))}
+    </p>
   )
 }
 
@@ -104,7 +156,8 @@ function SawBlock({ saw, summary }: { saw: Saw[]; summary?: string }) {
 
 /** 2. 사용자가 요구한 것: 필름의 주인공 */
 function AskedBlock({ highlight }: { highlight: Highlight }) {
-  const { asked, labels, primary, summary } = highlight.details
+  const { asked, primary, summary } = highlight.details
+  if (!asked) return null
   const original = (
     <>
       {asked.text ? (
@@ -120,20 +173,12 @@ function AskedBlock({ highlight }: { highlight: Highlight }) {
       )}
     </>
   )
-  const others = labels.filter((l) => !(l.type === primary.type && l.subtype === primary.subtype))
   return (
     <section className="step step--asked" aria-label="요구한 것">
       <h3 className="step-label">
         {asked.kind === 'ANSWER' ? 'AI의 질문에 답한 것' : '요구한 것'}
       </h3>
-      <p className="asked-type">
-        <span className="asked-primary">{labelText(primary)}</span>
-        {others.map((l) => (
-          <span key={`${l.type}/${l.subtype}`} className={`asked-secondary ${typeClass(l.type)}`}>
-            {labelText(l)}
-          </span>
-        ))}
-      </p>
+      <Types highlight={highlight} />
       {summary?.asked ? (
         <>
           <p className="asked-text">{summary.asked}</p>

@@ -1,5 +1,7 @@
 package dev.runfilm.film.api;
 
+import java.util.List;
+
 import dev.runfilm.film.application.FilmQueryService;
 import dev.runfilm.film.domain.Film;
 import org.springframework.http.CacheControl;
@@ -35,13 +37,15 @@ public class PublicFilmController {
                         h.authorNote(), h.offsetSeconds(), h.durationSeconds(), parse(h.diffJson()), parse(h.detailsJson())))
                 .toList();
         int totalSeconds = highlights.stream().mapToInt(FilmResponses.PublicHighlight::durationSeconds).sum();
-        var turns = found.turns().stream()
+        JsonNode stats = parse(film.statsJson());
+        // 이야기로 요약한 필름은 대화 원문을 내보내지 않는다
+        var turns = stats.has("story") ? List.<FilmResponses.PublicTurn>of() : found.turns().stream()
                 .map(t -> new FilmResponses.PublicTurn(t.index(), t.occurredAt(), t.kind(), t.primaryType(),
                         t.primarySubtype(), t.approval(), preview(t.text()), t.pasted(), parse(t.labelsJson()),
                         t.highlighted()))
                 .toList();
         var body = new FilmResponses.PublicFilm(film.slug(), film.title(), film.description(), film.status().name(),
-                film.startedAt(), film.endedAt(), parse(film.statsJson()), totalSeconds, highlights, turns);
+                film.startedAt(), film.endedAt(), stats, totalSeconds, highlights, turns);
 
         // 분석이 끝난 필름은 잠깐 캐시해도 된다. 분석 중이면 상태가 바뀌므로 캐시하지 않는다.
         CacheControl cache = film.status() == Film.FilmStatus.READY

@@ -59,7 +59,7 @@ public class AiNarrator implements HighlightNarrator {
                 .anyMatch(item -> item instanceof Map<?, ?> map && "REJECTED_TOOL".equals(map.get("kind")));
     }
 
-    private static String sawText(Highlight highlight) {
+    static String sawText(Highlight highlight) {
         if (!(highlight.details().get("saw") instanceof List<?> items)) {
             return "";
         }

@@ -49,6 +49,12 @@ public record JudgmentSummary(
 
     public static JudgmentSummary of(List<UserTurn> turns, Map<Integer, TurnOutcome> outcomes, int commitCount,
                                      List<TestRun> testRuns) {
+        return of(turns, outcomes, commitCount, testRuns, Set.of());
+    }
+
+    /** @param offTopic 프로젝트와 상관없어 세지 않을 턴. 이 턴에서 바뀐 파일은 최종 결과에 넣는다. */
+    public static JudgmentSummary of(List<UserTurn> turns, Map<Integer, TurnOutcome> outcomes, int commitCount,
+                                     List<TestRun> testRuns, Set<Integer> offTopic) {
         int requests = 0;
         int approvals = 0;
         int corrections = 0;
@@ -66,6 +72,14 @@ public record JudgmentSummary(
         for (UserTurn turn : turns) {
             if (turn.approval()) {
                 approvals++;
+                continue;
+            }
+            TurnOutcome outcome = outcomes.get(turn.index());
+            if (outcome != null) {
+                outcome.diff().topFiles().forEach(f -> files.add(f.path()));
+                routes.addAll(outcome.newRoutes());
+            }
+            if (offTopic.contains(turn.index())) {
                 continue;
             }
             if (turn.kind() == UserTurn.Kind.PROMPT) {
@@ -99,11 +113,6 @@ public record JudgmentSummary(
                 turning.add(new Moment(turn.occurredAt(), direction ? TurnType.DIRECTION_CHANGE.name() : "REJECT",
                         cut(textOf(turn))));
             }
-            TurnOutcome outcome = outcomes.get(turn.index());
-            if (outcome != null) {
-                outcome.diff().topFiles().forEach(f -> files.add(f.path()));
-                routes.addAll(outcome.newRoutes());
-            }
         }
 
         Map<String, Object> finalState = new LinkedHashMap<>();
@@ -114,6 +123,12 @@ public record JudgmentSummary(
 
         return new JudgmentSummary(requests, approvals, corrections, kinds, verifications, rejections, decisions,
                 directions, judgments, first, turning, finalState);
+    }
+
+    /** 대화 원문을 뺀 요약 */
+    public JudgmentSummary withoutText() {
+        return new JudgmentSummary(requests, approvals, corrections, correctionKinds, verifications, rejections,
+                decisions, directionChanges, judgments, null, List.of(), finalState);
     }
 
     public Map<String, Object> toStats() {

@@ -46,6 +46,38 @@ public final class JudgmentHighlights {
         return candidates;
     }
 
+    /** 대화 원문을 빼고 AI 요약만 남긴 하이라이트. 파일·테스트·커밋 같은 사실은 그대로 둔다. */
+    public static Highlight withoutText(Highlight highlight, int stage, String situation, String decision, int seconds) {
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("saw", situation);
+        summary.put("asked", decision);
+        Map<String, Object> changed = new LinkedHashMap<>();
+        ((Map<?, ?>) highlight.details().get("changed")).forEach((k, v) -> {
+            if (!"aiReply".equals(k)) {
+                changed.put((String) k, v);
+            }
+        });
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("turn", highlight.details().get("turn"));
+        details.put("stage", stage);
+        details.put("primary", withoutPhrase((Map<?, ?>) highlight.details().get("primary")));
+        details.put("labels", ((List<?>) highlight.details().get("labels")).stream()
+                .map(l -> withoutPhrase((Map<?, ?>) l)).toList());
+        details.put("summary", summary);
+        details.put("changed", changed);
+        if (highlight.details().get("testBadge") != null) {
+            details.put("testBadge", highlight.details().get("testBadge"));
+        }
+        return new Highlight(highlight.kind(), highlight.occurredAt(), decision, decision, highlight.diff(),
+                highlight.score(), seconds, highlight.triggerIndex(), highlight.evidenceIndexes(), details, 0);
+    }
+
+    private static Map<Object, Object> withoutPhrase(Map<?, ?> label) {
+        Map<Object, Object> copy = new LinkedHashMap<>(label);
+        copy.remove("phrase");
+        return copy;
+    }
+
     static Highlight of(UserTurn turn, TurnOutcome outcome, List<TimelineEvent> timeline) {
         TurnLabel primary = turn.primary();
         HighlightKind kind = HighlightKind.valueOf(primary.type().name());

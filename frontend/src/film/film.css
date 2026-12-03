@@ -234,6 +234,10 @@
   margin-top: 24px;
 }
 
+.arc--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .arc h2 {
   margin: 0 0 8px;
   font-size: 0.875rem;
@@ -392,6 +396,26 @@
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--screen-muted);
+}
+
+.step--first::before {
+  top: 34px;
+}
+
+.moment-stage {
+  margin-top: 16px;
+}
+
+.moment-stage h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.moment-stage p {
+  margin: 4px 0 0;
+  max-width: 62ch;
+  color: var(--screen-muted);
+  word-break: keep-all;
 }
 
 /* 1. AI가 내놓은 것: 맥락이라 작고 흐리게 */
@@ -839,6 +863,28 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.stage-group {
+  margin-top: 28px;
+}
+
+.stage-group h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.stage-summary {
+  margin: 4px 0 12px;
+  max-width: 62ch;
+  color: var(--ink-muted);
+  word-break: keep-all;
+}
+
+.stage-text {
+  line-height: 1.55;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .flow-row {

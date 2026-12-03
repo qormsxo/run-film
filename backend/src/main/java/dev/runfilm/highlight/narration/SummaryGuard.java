@@ -24,14 +24,17 @@ final class SummaryGuard {
 
     /** @return 써도 되는 요약. 쓸 수 없으면 null. */
     static String accept(String summary, String source) {
+        String text = phrase(summary, source, MAX_CHARS);
+        return text != null && endsWithNoun(text) ? text : null;
+    }
+
+    /** 끝맺음은 보지 않는 검사 (제목용) */
+    static String phrase(String summary, String source, int maxChars) {
         if (summary == null || source.isBlank()) {
             return null;
         }
-        String text = summary.replaceAll("\\s+", " ").strip().replaceAll("^[\"“']|[\"”']$", "");
-        if (text.isEmpty() || text.length() > MAX_CHARS || !HANGUL.matcher(text).find() || HAN.matcher(text).find()) {
-            return null;
-        }
-        if (!endsWithNoun(text)) {
+        String text = summary.replaceAll("\\s+", " ").strip().replaceAll("^[\"“']|[\"”']$", "").replaceAll("(?<!\\.)\\.$", "");
+        if (text.isEmpty() || text.length() > maxChars || !HANGUL.matcher(text).find() || HAN.matcher(text).find()) {
             return null;
         }
         String lowerSource = source.toLowerCase(Locale.ROOT);

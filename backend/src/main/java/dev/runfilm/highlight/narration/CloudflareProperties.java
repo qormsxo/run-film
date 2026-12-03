@@ -11,7 +11,7 @@ public record CloudflareProperties(String baseUrl, String accountId, String apiT
     public CloudflareProperties {
         baseUrl = baseUrl == null || baseUrl.isBlank() ? "https://api.cloudflare.com/client/v4" : baseUrl;
         model = model == null || model.isBlank() ? "@cf/google/gemma-4-26b-a4b-it" : model;
-        timeout = timeout == null ? Duration.ofSeconds(30) : timeout;
+        timeout = timeout == null ? Duration.ofSeconds(120) : timeout;
     }
 
     @Override

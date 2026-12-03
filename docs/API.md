@@ -21,7 +21,7 @@
 | `description` | | 최대 1000자 |
 | `sessionLogs` | ✅ | 세션 로그 `.jsonl`, 여러 개 가능 (최대 20개, 파일당 50MB). Claude Code·Cursor·Codex 중 어느 것인지 파일 앞부분으로 판별하고, 알 수 없으면 400 |
 | `repoBundle` | | `git bundle create repo.bundle --all` 로 만든 파일 (최대 200MB) |
-| `aiSummary` | | `true`면 긴 글을 AI로 요약하는 데 동의. 기본 `false`. `GET /api/films/options`의 `aiProvider`가 있을 때만 요약됨 |
+| `aiSummary` | | `true`면 대화를 AI로 단계별 요약하는 데 동의. 요약한 필름은 대화 원문을 공개하지 않음. 기본 `false`. `GET /api/films/options`의 `aiProvider`가 있을 때만 요약됨 |
 | `repoPath` | | 서버의 저장소 경로. `GIT_ALLOWED_ROOTS`로 허용한 경우만. `repoBundle`과 함께 쓸 수 없음 |
 
 ```powershell
@@ -52,7 +52,7 @@ curl.exe -X POST http://localhost:3000/api/films -H "X-Upload-Token: <토큰, �
 | `stats.judgment` | 요청 수(`requests`, 동의만 한 메시지 제외), `approvals`, `corrections`와 `correctionKinds`(BUG, PERFORMANCE, DESIGN, SECURITY, NAMING, UX, OTHER), `verifications`·`verificationRatio`, `rejections`, `decisions`, `directionChanges`, `judgments`·`judgmentRatio`(수정·검증·거절·방향 전환이 하나라도 붙은 요청), `firstRequest`, `turningPoints`(방향 전환·거절, 시간순 최대 8개), `finalState`(커밋 수, 바뀐 파일 수, 새 API, 마지막 테스트) |
 | `stats` 그 밖 | `sessions`, `sessionFormats`(형식별 파일 수), `commits`, `turns`, `maskedSecrets` 등 |
 | `highlights[]` | 2분 분량의 판단. `kind`(REQUEST, CORRECTION, VERIFICATION, DECISION, DIRECTION_CHANGE), `title`("수정 요청 · 버그"), `description`(사용자가 쓴 글), `offsetSeconds`, `durationSeconds`, `diff`, `details` |
-| `highlights[].details` | `saw`(사용자가 직전에 본 AI 출력: AI_MESSAGE, FAILURE, PROPOSAL, REJECTED_TOOL), `asked`(직접 쓴 글, 붙여 넣은 글), `labels`·`primary`(유형, 세부 유형, 근거 표현 `phrase`, 확신도 `confidence`), `signals`(INTERRUPTED_BEFORE, TOOL_REJECTED 등), `changed`(바뀐 파일, 줄 수, 명령 수, 테스트 전후, 커밋, 새 API, AI의 첫 답), `testBadge`, `summary`(AI 요약 `saw`·`asked`. 요약한 것만) |
+| `highlights[].details` | `saw`(사용자가 직전에 본 AI 출력: AI_MESSAGE, FAILURE, PROPOSAL, REJECTED_TOOL), `asked`(직접 쓴 글, 붙여 넣은 글), `labels`·`primary`(유형, 세부 유형, 근거 표현 `phrase`, 확신도 `confidence`), `signals`(INTERRUPTED_BEFORE, TOOL_REJECTED 등), `changed`(바뀐 파일, 줄 수, 명령 수, 테스트 전후, 커밋, 새 API, AI의 첫 답), `testBadge`, `summary`(AI 요약 `saw`·`asked`. 요약한 것만). 단계별로 요약한 필름(`stats.story`가 있음)은 `stage`(단계 번호, 0부터)가 있고 `saw`, `asked`, `signals`, `phrase`, AI의 첫 답이 없음. `turns`도 빈 목록 |
 | `turns[]` | 하이라이트로 뽑히지 않은 것까지 모든 사용자 메시지: 시각, 대표 유형, 동의만 했는지, 글 앞부분(280자), 분류, 하이라이트 여부 |
 
 ## 4. 필름 화면 (`/f/{slug}`)

@@ -18,12 +18,12 @@ final class CloudflareSummaryClient implements SummaryClient {
     }
 
     @Override
-    public String summarize(String instructions, String content) {
+    public String complete(String instructions, String content, int maxTokens) {
         return http.post(properties.baseUrl() + "/accounts/" + properties.accountId() + "/ai/v1/chat/completions",
                         properties.apiToken(), Map.of(
                                 "model", properties.model(),
                                 "temperature", 0,
-                                "max_tokens", 300,
+                                "max_tokens", maxTokens,
                                 "chat_template_kwargs", Map.of("enable_thinking", false),
                                 "messages", List.of(
                                         Map.of("role", "system", "content", instructions),

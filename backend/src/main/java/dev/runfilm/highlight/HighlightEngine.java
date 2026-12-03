@@ -11,6 +11,8 @@ import dev.runfilm.highlight.detector.TestRuns;
 import dev.runfilm.highlight.detector.TestRuns.TestRun;
 import dev.runfilm.highlight.narration.HighlightNarrator;
 import dev.runfilm.highlight.narration.Narration;
+import dev.runfilm.highlight.narration.Story;
+import dev.runfilm.highlight.narration.StoryTeller;
 import dev.runfilm.highlight.selection.HighlightSelector;
 import dev.runfilm.ingest.git.route.RouteExtractor;
 import dev.runfilm.ingest.timeline.EventSource;
@@ -41,23 +43,28 @@ public class HighlightEngine {
     private final TurnAnalyzer turnAnalyzer;
     private final HighlightSelector selector;
     private final HighlightNarrator narrator;
+    private final StoryTeller storyTeller;
 
     /** Spring용. narrator 빈이 없어도 된다. */
     @Autowired
     public HighlightEngine(HighlightProperties properties, RouteExtractor routeExtractor, TurnAnalyzer turnAnalyzer,
-                           HighlightSelector selector, ObjectProvider<HighlightNarrator> narrators) {
-        this(properties, routeExtractor, turnAnalyzer, selector, narrators.orderedStream().toList());
+                           HighlightSelector selector, ObjectProvider<HighlightNarrator> narrators,
+                           ObjectProvider<StoryTeller> storyTellers) {
+        this(properties, routeExtractor, turnAnalyzer, selector, narrators.orderedStream().toList(),
+                storyTellers.getIfAvailable());
     }
 
     /**
      * @param narrators 등록된 narrator. {@code llm-narration=true}일 때 정확히 하나 있어야 한다.
+     * @param storyTeller 단계별 이야기를 쓰는 AI. 없으면 null.
      */
     public HighlightEngine(HighlightProperties properties, RouteExtractor routeExtractor, TurnAnalyzer turnAnalyzer,
-                           HighlightSelector selector, List<HighlightNarrator> narrators) {
+                           HighlightSelector selector, List<HighlightNarrator> narrators, StoryTeller storyTeller) {
         this.properties = properties;
         this.routeExtractor = routeExtractor;
         this.turnAnalyzer = turnAnalyzer;
         this.selector = selector;
+        this.storyTeller = properties.llmNarration() ? storyTeller : null;
         if (properties.llmNarration()) {
             if (narrators.size() != 1) {
                 throw new IllegalStateException("runfilm.highlight.llm-narration=true 이지만 HighlightNarrator 빈이 "
@@ -72,7 +79,7 @@ public class HighlightEngine {
     /** 규칙 분류만 쓰는 엔진 (Spring 밖, 테스트용) */
     public static HighlightEngine ruleBased(HighlightProperties properties, List<HighlightNarrator> narrators) {
         return new HighlightEngine(properties, new RouteExtractor(), TurnAnalyzer.ruleBased(), new HighlightSelector(),
-                narrators);
+                narrators, null);
     }
 
     /** @param timeline {@link dev.runfilm.ingest.timeline.TimelineMerger}가 만든 시간순 타임라인 */
@@ -91,9 +98,26 @@ public class HighlightEngine {
         }
 
         List<Highlight> candidates = JudgmentHighlights.candidates(turns, outcomes, timeline);
+        int commits = (int) timeline.stream().filter(e -> e.source() == EventSource.GIT).count();
+        boolean useAi = summarize;
+        if (storyTeller != null && summarize) {
+            try {
+                Story story = storyTeller.tell(turns, outcomes, candidates);
+                if (story != null) {
+                    List<Highlight> told = storyHighlights(story, candidates);
+                    JudgmentSummary summary = JudgmentSummary.of(turns, outcomes, commits, testRuns, story.offTopic());
+                    return new HighlightReel(told, told.stream().mapToInt(Highlight::durationSeconds).sum(),
+                            candidates.size(), true, summary.withoutText(), turns, outcomes, story);
+                }
+            } catch (RuntimeException e) {
+                log.warn("단계별 요약 실패, 원문을 그대로 씁니다: {}", e.getMessage());
+                useAi = false;   // AI를 부를 수 없는 상태이므로 하나씩 다시 시도하지 않는다
+            }
+        }
+
         List<Highlight> selected = selector.select(candidates, properties);
         boolean narrated = false;
-        if (narrator != null && summarize) {
+        if (narrator != null && useAi) {
             List<Highlight> rewritten = new ArrayList<>(selected.size());
             for (Highlight highlight : selected) {
                 Highlight result = narrate(highlight, context);
@@ -103,9 +127,23 @@ public class HighlightEngine {
             selected = rewritten;
         }
         int totalSeconds = selected.stream().mapToInt(Highlight::durationSeconds).sum();
-        int commits = (int) timeline.stream().filter(e -> e.source() == EventSource.GIT).count();
         JudgmentSummary summary = JudgmentSummary.of(turns, outcomes, commits, testRuns);
-        return new HighlightReel(selected, totalSeconds, candidates.size(), narrated, summary, turns, outcomes);
+        return new HighlightReel(selected, totalSeconds, candidates.size(), narrated, summary, turns, outcomes, null);
+    }
+
+    private List<Highlight> storyHighlights(Story story, List<Highlight> candidates) {
+        Map<Object, Highlight> byTurn = new HashMap<>();
+        candidates.forEach(h -> byTurn.put(h.details().get("turn"), h));
+        int count = story.stages().stream().mapToInt(s -> s.items().size()).sum();
+        int seconds = Math.clamp(properties.targetSeconds() / count, 6, 12);
+        List<Highlight> told = new ArrayList<>();
+        for (int i = 0; i < story.stages().size(); i++) {
+            for (Story.Item item : story.stages().get(i).items()) {
+                told.add(JudgmentHighlights.withoutText(byTurn.get(item.turn()), i, item.situation(), item.decision(),
+                        seconds).withOffset(told.size() * seconds));
+            }
+        }
+        return told;
     }
 
     private Highlight narrate(Highlight highlight, DetectionContext context) {

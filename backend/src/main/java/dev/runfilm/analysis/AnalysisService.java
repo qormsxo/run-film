@@ -156,6 +156,9 @@ public class AnalysisService {
         stats.put("commits", commits.size());
         stats.put("turns", reel.turns().size());
         stats.put("judgment", reel.summary().toStats());
+        if (reel.story() != null) {
+            stats.put("story", reel.story().toStats());
+        }
         stats.put("highlights", reel.highlights().size());
         stats.put("highlightCandidates", reel.candidateCount());
         stats.put("filmSeconds", reel.totalSeconds());

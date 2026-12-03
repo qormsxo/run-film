@@ -20,6 +20,7 @@ export function FilmSummary({ film }: { film: PublicFilm }) {
     <header className="film-header">
       <p className="wordmark">Run Film · AI와 일한 기록</p>
       <h1>{film.title}</h1>
+      {stats.story?.project && <p className="film-description">{stats.story.project}</p>}
       {film.description && <p className="film-description">{film.description}</p>}
       {when_ && (
         <p className="film-period">
@@ -36,7 +37,7 @@ export function FilmSummary({ film }: { film: PublicFilm }) {
             AI 결과를 그대로 받지 않고 고치게 하거나, 검증을 요구하거나, 거절하거나, 방향을 바꿨습니다.
           </p>
           <dl className="metrics">
-            {metrics(j).map((m) => (
+            {metrics(j, stats.story?.offTopic).map((m) => (
               <div className="metric" key={m.label}>
                 <dt>{m.label}</dt>
                 <dd>
@@ -46,14 +47,14 @@ export function FilmSummary({ film }: { film: PublicFilm }) {
               </div>
             ))}
           </dl>
-          <FirstAndLast stats={j} />
+          {stats.story ? <Outcome stats={j} /> : <FirstAndLast stats={j} />}
         </>
       )}
     </header>
   )
 }
 
-function metrics(j: JudgmentStats): Metric[] {
+function metrics(j: JudgmentStats, offTopic = 0): Metric[] {
   const kinds = Object.entries(j.correctionKinds)
     .sort((a, b) => b[1] - a[1])
     .map(([k, n]) => `${correctionKindLabel(k)} ${n}`)
@@ -61,7 +62,11 @@ function metrics(j: JudgmentStats): Metric[] {
     {
       label: '요청',
       value: `${j.requests}번`,
-      note: j.approvals > 0 ? `"응"처럼 동의만 한 ${j.approvals}번 제외` : undefined,
+      note: offTopic
+        ? `프로젝트와 무관한 말 ${offTopic}번 제외`
+        : j.approvals > 0
+          ? `"응"처럼 동의만 한 ${j.approvals}번 제외`
+          : undefined,
     },
     { label: '수정 요청', value: `${j.corrections}번`, note: kinds.length > 0 ? kinds.join(' · ') : '없음' },
     { label: '검증 요청', value: percent(j.verificationRatio), note: `요청 중 ${j.verifications}번` },
@@ -75,7 +80,6 @@ function metrics(j: JudgmentStats): Metric[] {
 
 /** 처음 요청과 최종 결과 사이: 무엇을 시작했고, 어디서 방향을 틀었고, 어떻게 끝났나 */
 function FirstAndLast({ stats }: { stats: JudgmentStats }) {
-  const final = stats.finalState
   return (
     <section className="arc" aria-label="처음 요청과 최종 결과">
       <div className="arc-col">
@@ -98,6 +102,23 @@ function FirstAndLast({ stats }: { stats: JudgmentStats }) {
           </ol>
         )}
       </div>
+      <Final stats={stats} />
+    </section>
+  )
+}
+
+/** 대화 원문 없이 최종 결과만 */
+function Outcome({ stats }: { stats: JudgmentStats }) {
+  return (
+    <section className="arc arc--single" aria-label="최종 결과">
+      <Final stats={stats} />
+    </section>
+  )
+}
+
+function Final({ stats }: { stats: JudgmentStats }) {
+  const final = stats.finalState
+  return (
       <div className="arc-col">
         <h2>최종 결과</h2>
         <ul className="arc-final">
@@ -111,6 +132,5 @@ function FirstAndLast({ stats }: { stats: JudgmentStats }) {
         </ul>
         <TestResultBadge badge={final.lastTest ?? undefined} emptyText="테스트 실행 기록 없음" />
       </div>
-    </section>
   )
 }

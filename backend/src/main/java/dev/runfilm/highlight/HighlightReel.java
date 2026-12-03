@@ -3,6 +3,7 @@ package dev.runfilm.highlight;
 import java.util.List;
 import java.util.Map;
 
+import dev.runfilm.highlight.narration.Story;
 import dev.runfilm.judgment.JudgmentSummary;
 import dev.runfilm.judgment.TurnOutcome;
 import dev.runfilm.judgment.UserTurn;
@@ -17,9 +18,11 @@ import dev.runfilm.judgment.UserTurn;
  * @param summary        판단 요약 지표
  * @param turns          분류된 사용자 턴 전체 ("전체 흐름" 목록용)
  * @param outcomes       턴 번호 → 그 턴 뒤에 바뀐 것
+ * @param story          AI가 쓴 단계별 이야기. 없으면 null. 있으면 highlights와 summary에 대화 원문이 없다.
  */
 public record HighlightReel(List<Highlight> highlights, int totalSeconds, int candidateCount, boolean narrated,
-                            JudgmentSummary summary, List<UserTurn> turns, Map<Integer, TurnOutcome> outcomes) {
+                            JudgmentSummary summary, List<UserTurn> turns, Map<Integer, TurnOutcome> outcomes,
+                            Story story) {
 
     public HighlightReel {
         highlights = List.copyOf(highlights);

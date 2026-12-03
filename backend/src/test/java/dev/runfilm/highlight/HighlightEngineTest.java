@@ -199,4 +199,49 @@ class HighlightEngineTest {
         assertThat(reel.totalSeconds()).isZero();
         assertThat(reel.summary().requests()).isZero();
     }
+
+    HighlightReel storyReel(String plan) {
+        return new HighlightEngine(NARRATION_ON, new dev.runfilm.ingest.git.route.RouteExtractor(),
+                dev.runfilm.judgment.TurnAnalyzer.ruleBased(), new dev.runfilm.highlight.selection.HighlightSelector(),
+                List.of((h, e) -> null),
+                new dev.runfilm.highlight.narration.StoryTeller((rules, content, max) -> content.startsWith("<기록>")
+                        ? plan : "{\"situation\":\"AI가 코드를 만듦\",\"decision\":\"다음 작업을 요구함\"}")).build(timeline);
+    }
+
+    static final String STORY = """
+            {"offTopic":[],"project":"로그인 서비스","stages":[
+            {"title":"로그인","summary":"로그인을 정함","turns":[0,1,2]}]}""";
+
+    @Test
+    void 이야기로_요약한_필름에는_대화_원문이_없다() {
+        HighlightReel reel = storyReel(STORY);
+
+        assertThat(reel.story().project()).isEqualTo("로그인 서비스");
+        assertThat(reel.highlights()).hasSize(3).allSatisfy(h -> {
+            assertThat(h.title()).isEqualTo("다음 작업을 요구함");
+            assertThat(h.details()).doesNotContainKeys("saw", "asked", "signals");
+        });
+        String shown = reel.highlights() + " " + reel.summary().toStats() + reel.story().toStats();
+        for (var turn : reel.turns()) {
+            assertThat(shown).doesNotContain(turn.text());
+        }
+        assertThat(shown).doesNotContain("aiReply").doesNotContain("phrase");
+        assertThat(reel.totalSeconds()).isLessThanOrEqualTo(120);
+    }
+
+    @Test
+    void 프로젝트와_상관없는_턴은_지표에서_빼되_바뀐_파일은_남긴다() {
+        HighlightReel rule = ruleReel();
+        JudgmentSummary all = JudgmentSummary.of(rule.turns(), rule.outcomes(), 1, List.of());
+        JudgmentSummary relevant = JudgmentSummary.of(rule.turns(), rule.outcomes(), 1, List.of(), java.util.Set.of(2));
+
+        assertThat(relevant.requests()).isEqualTo(all.requests() - 1);
+        assertThat(relevant.finalState()).isEqualTo(all.finalState());
+    }
+
+    @Test
+    void AI_답을_쓸_수_없으면_원래_방식으로_만든다() {
+        assertThat(storyReel("몰라").story()).isNull();
+        assertThat(storyReel("몰라").highlights()).hasSameSizeAs(ruleReel().highlights());
+    }
 }

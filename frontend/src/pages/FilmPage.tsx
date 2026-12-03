@@ -3,6 +3,7 @@ import { fetchFilm, FilmNotFoundError, type PublicFilm } from '../api/film'
 import { FilmSummary } from '../film/FilmSummary'
 import { FilmStrip } from '../film/FilmStrip'
 import { FlowList } from '../film/FlowList'
+import { StageList } from '../film/StageList'
 import { Stage } from '../film/Stage'
 import { usePlayer } from '../film/usePlayer'
 import '../film/film.css'
@@ -122,6 +123,7 @@ function ReadyFilm({ film }: { film: PublicFilm }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onKey])
 
+  const story = film.stats.story
   const current = film.highlights[player.index]
 
   return (
@@ -136,18 +138,23 @@ function ReadyFilm({ film }: { film: PublicFilm }) {
         </section>
       ) : (
         <>
-          <FilmStrip turns={film.turns ?? []} highlights={film.highlights} index={player.index} onSelect={goTo} />
-          <Stage highlights={film.highlights} totalSeconds={film.totalSeconds} player={player} />
+          {!story && <FilmStrip turns={film.turns ?? []} highlights={film.highlights} index={player.index} onSelect={goTo} />}
+          <Stage highlights={film.highlights} totalSeconds={film.totalSeconds} story={story} player={player} />
           <p className="visually-hidden" aria-live="polite">
             판단 {player.index + 1} / {film.highlights.length}: {current.title}
           </p>
-          <FlowList turns={film.turns ?? []} highlights={film.highlights} index={player.index} onSelect={goTo} />
+          {story ? (
+            <StageList story={story} highlights={film.highlights} index={player.index} onSelect={goTo} />
+          ) : (
+            <FlowList turns={film.turns ?? []} highlights={film.highlights} index={player.index} onSelect={goTo} />
+          )}
         </>
       )}
       <footer className="film-footer">
         <p>
-          AI 코딩 세션 로그와 git 기록을 규칙으로 분석해 만든 필름입니다. AI가 쓴 요약이 아니며, 분류마다 근거가 된
-          표현을 함께 보여 줍니다.
+          {story
+            ? '단계와 문장은 AI가 세션 로그를 읽고 요약한 것이라 틀릴 수 있습니다. 판단 종류는 규칙으로 나눴고, 바뀐 파일·테스트·커밋은 로그와 git 기록에서 가져왔습니다.'
+            : 'AI 코딩 세션 로그와 git 기록을 규칙으로 분석해 만든 필름입니다. 분류마다 근거가 된 표현을 함께 보여 줍니다.'}
           {film.stats.maskedSecrets ? ` API 키·비밀번호 같은 민감 정보 ${film.stats.maskedSecrets}건은 가려져 있습니다.` : ''}
         </p>
         <p>
