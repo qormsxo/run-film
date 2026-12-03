@@ -58,6 +58,13 @@ cp .env.prod.example .env.prod
 
 `.env.prod`는 `.gitignore`에 있습니다. 커밋하지 마세요. 값이 비어 있으면 compose가 시작하지 않고 어떤 값이 없는지 알려 줍니다.
 
+### AI 요약 (선택)
+
+1. Cloudflare 대시보드의 Workers AI 화면에서 계정 ID를 확인하고 **Workers AI 권한만** 가진 API 토큰을 만듭니다.
+2. `.env.prod`에 `RUNFILM_AI_SUMMARY=true`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN`을 넣습니다.
+
+무료 요금제의 하루 한도(10,000뉴런, 2026년 11월 기준)를 넘으면 요약 대신 원문이 나옵니다. Workers Paid 요금제에서는 넘은 만큼 요금이 나옵니다.
+
 ## 4. 실행
 
 ```bash
