@@ -169,12 +169,14 @@ public class RuleBasedTurnClassifier implements TurnClassifier {
 
     /**
      * 작업을 멈추고 한 말. 되묻는 질문이면 AI의 방향에 이의를 단 것으로 보고 "거절과 결정",
-     * 수정·방향 전환이 읽히면 그 유형에 멈췄다는 표시와 높은 확신도를 준다. 아무것도 안 읽히면 "거절과 결정".
+     * 수정·방향 전환이 읽히면 그 유형에 멈췄다는 표시와 높은 확신도를 준다. 검증 요청이면 그대로 둔다.
+     * 아무것도 안 읽히면 "거절과 결정".
      */
     private static void interruption(String own, List<TurnLabel> textLabels) {
         boolean question = !own.isEmpty() && QUESTION.matcher(own).find();
         if (question || textLabels.stream().noneMatch(l -> l.type() == TurnType.CORRECTION
-                || l.type() == TurnType.DIRECTION_CHANGE || l.type() == TurnType.DECISION)) {
+                || l.type() == TurnType.DIRECTION_CHANGE || l.type() == TurnType.DECISION
+                || l.type() == TurnType.VERIFICATION)) {
             textLabels.add(new TurnLabel(TurnType.DECISION, "REJECT",
                     question ? "AI 작업을 멈추고 되물음" : "AI 작업을 중단함", INTERRUPTED));
             return;

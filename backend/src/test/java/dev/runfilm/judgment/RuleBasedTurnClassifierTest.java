@@ -185,6 +185,15 @@ class RuleBasedTurnClassifierTest {
         }
 
         @Test
+        void 작업을_멈추고_검증을_시키면_거절이_아니라_검증_요청() {
+            UserTurn turn = second(new Timeline().prompt("로그인 만들어 줘").assistant("만드는 중")
+                    .interrupt().prompt("테스트 돌려서 확인해 줘"));
+
+            assertThat(turn.primary().type()).isEqualTo(TurnType.VERIFICATION);
+            assertThat(turn.hasType(TurnType.DECISION)).isFalse();
+        }
+
+        @Test
         void 작업을_멈추고_아무_말도_안_읽히면_중단으로_남긴다() {
             UserTurn turn = second(new Timeline().prompt("문서 만들어 줘").assistant("만드는 중")
                     .interrupt().prompt("README부터 해 줘"));
