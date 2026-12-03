@@ -59,7 +59,7 @@ export function HomePage() {
   const [touched, setTouched] = useState(false)
 
   useEffect(() => {
-    document.title = 'Run Film · 필름 만들기'
+    document.title = 'Run Film · AI와 일한 기록을 2분 필름으로'
     const controller = new AbortController()
     fetchUploadOptions(controller.signal)
       .then(setOptions)
@@ -126,25 +126,71 @@ export function HomePage() {
     setPhase({ kind: 'idle' })
   }
 
+  const totalBytes = logs.reduce((sum, f) => sum + f.size, 0) + (bundle?.size ?? 0)
+
   return (
-    <main className="upload">
-      <header className="intro">
-      <p className="wordmark">Run Film</p>
-      <h1>AI와 어떻게 일했는지, 2분 필름으로</h1>
-      <p className="upload-lead">
-        AI 코딩 세션 로그를 올리면 당신이 AI에게 무엇을 요청했고, 무엇을 고치라고 했고, 무엇을 검증했는지 골라
-        보여 줍니다. 한 순간마다 <strong>AI가 내놓은 것 → 당신이 요구한 것 → 그 뒤에 바뀐 코드와 테스트</strong>{' '}
-        순서입니다. 판단을 고르고 세는 일은 정해진 규칙이 합니다.
-      </p>
-      <ExampleMoment />
+    <div className="home">
+      <a className="skip-link" href="#make">
+        필름 만들기로 건너뛰기
+      </a>
+      <header className="top">
+        <div className="wrap top-row">
+          <p className="brand">
+            Run Film
+          </p>
+          <nav aria-label="이 화면 안에서 이동">
+            <a href="#contents">필름에 담기는 것</a>
+            <a href="#make">만들기</a>
+          </nav>
+        </div>
       </header>
 
-      <div className="upload-main">
+      <main>
+        <section className="hero" aria-labelledby="hero-title">
+          <div className="wrap hero-grid">
+            <div>
+              <h1 id="hero-title">AI와 어떻게 일했는지, 2분 안에 보여 주세요</h1>
+              <p className="hero-lead">
+                AI 코딩 세션 로그를 올리면 무엇을 요청했고, 무엇을 고치게 했고, 어디서 방향을 바꿨는지 골라 링크 하나로
+                만듭니다.
+              </p>
+              <a className="cta" href="#make">
+                내 로그로 필름 만들기
+              </a>
+            </div>
+            <ExampleFilm />
+          </div>
+        </section>
 
-      {phase.kind === 'done' ? (
-        <Done created={phase.created} onReset={reset} />
-      ) : (
-        <form className="upload-form" onSubmit={submit} noValidate>
+        <section className="wrap contents" id="contents" aria-labelledby="contents-title">
+          <h2 id="contents-title">필름에 담기는 것</h2>
+          <dl>
+            <div>
+              <dt>단계별 흐름</dt>
+              <dd>
+                AI 요약을 켜면 프로젝트와 상관없는 말을 빼고, 대화 전체를 몇 단계로 나눠 중요한 판단만 남깁니다. 이때 대화
+                원문은 공개하지 않습니다.
+              </dd>
+            </div>
+            <div>
+              <dt>판단의 종류</dt>
+              <dd>요청, 수정 요청, 검증 요청, 거절과 결정, 방향 전환으로 나눠 몇 번씩이었는지 셉니다.</dd>
+            </div>
+            <div>
+              <dt>바뀐 결과</dt>
+              <dd>판단 뒤에 바뀐 파일, 테스트 결과, 커밋을 로그와 git 기록에서 가져와 붙입니다.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section className="make" id="make" aria-labelledby="make-title">
+          <div className="wrap">
+            <h2 id="make-title">필름 만들기</h2>
+            {phase.kind === 'done' ? (
+              <Done created={phase.created} onReset={reset} />
+            ) : (
+              <form className="upload-form" onSubmit={submit} noValidate>
+                <div className="fields">
           <fieldset className="field" disabled={busy}>
             <legend>1. 어떤 도구의 로그인가요?</legend>
             <div className="tool-tabs" role="radiogroup" aria-label="AI 코딩 도구">
@@ -235,45 +281,100 @@ export function HomePage() {
             </fieldset>
           )}
 
-          <div className="submit-row">
-            <button type="submit" className="submit" disabled={busy}>
-              {phase.kind === 'uploading' ? '올리는 중…' : phase.kind === 'analyzing' ? '분석하는 중…' : '필름 만들기'}
-            </button>
-            <Progress phase={phase} />
-          </div>
-          {phase.kind === 'failed' && (
-            <p className="form-error" role="alert">
-              {phase.message}
-            </p>
-          )}
-        </form>
-      )}
+                </div>
 
-      <ServerStatus />
-      </div>
-    </main>
+                <aside className="order" aria-label="올릴 내용">
+                  <h3>올릴 내용</h3>
+                  <dl>
+                    <div>
+                      <dt>세션 로그</dt>
+                      <dd>{logs.length > 0 ? `${logs.length}개` : '아직 없음'}</dd>
+                    </div>
+                    <div>
+                      <dt>git 기록</dt>
+                      <dd>{bundle ? '있음' : '없음'}</dd>
+                    </div>
+                    <div>
+                      <dt>합계 크기</dt>
+                      <dd>{totalBytes > 0 ? formatSize(totalBytes) : '0KB'}</dd>
+                    </div>
+                    {options.aiProvider && (
+                      <div>
+                        <dt>AI 요약</dt>
+                        <dd>{aiSummary ? '켬 (원문 비공개)' : '끔 (원문 공개)'}</dd>
+                      </div>
+                    )}
+                  </dl>
+                  <button type="submit" className="submit" disabled={busy}>
+                    {phase.kind === 'uploading'
+                      ? '올리는 중…'
+                      : phase.kind === 'analyzing'
+                        ? '분석하는 중…'
+                        : '필름 만들기'}
+                  </button>
+                  <Progress phase={phase} />
+                  {touched && Object.keys(problems).length > 0 && (
+                    <p className="order-error" role="alert">
+                      {Object.values(problems)[0]}
+                    </p>
+                  )}
+                  {phase.kind === 'failed' && (
+                    <p className="order-error" role="alert">
+                      {phase.message}
+                    </p>
+                  )}
+                  <p className="order-note">
+                    API 키와 비밀번호처럼 형식으로 알아볼 수 있는 값은 가립니다. 올린 원본 파일은 분석이 끝나면 지웁니다.
+                    만든 링크를 아는 사람은 누구나 볼 수 있습니다.
+                  </p>
+                </aside>
+              </form>
+            )}
+          </div>
+        </section>
+      </main>
+
+      <footer className="wrap bottom">
+        <p className="brand">
+          Run Film
+        </p>
+        <ServerStatus />
+      </footer>
+    </div>
   )
 }
 
 /** 올리면 무엇이 나오는지 보여 주는 예시. 실제 필름의 판단 하나와 같은 순서다. */
-function ExampleMoment() {
+function ExampleFilm() {
   return (
-    <figure className="example">
-      <figcaption>예시: 판단 하나는 이렇게 보입니다</figcaption>
-      <ol>
-        <li>
-          <span className="example-step">AI가 내놓은 것</span>
-          조회가 느리니 캐시를 추가할까요?
-        </li>
-        <li className="example-asked">
-          <span className="example-step">요구한 것</span>
-          캐시 말고 N+1 쿼리부터 고쳐 줘
-        </li>
-        <li>
-          <span className="example-step">그 뒤에 바뀐 것</span>
-          파일 3개 수정, 테스트 실패 → 통과
-        </li>
-      </ol>
+    <figure className="sample">
+      <figcaption>
+        <span>예시 필름</span>
+        <span>2단계 · 성능 개선</span>
+      </figcaption>
+      <div className="sample-reel" aria-hidden="true">
+        <i />
+        <i />
+        <i className="on" />
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
+      <dl>
+        <div>
+          <dt>그때 상황</dt>
+          <dd>AI가 조회가 느리니 캐시를 넣자고 제안함</dd>
+        </div>
+        <div className="sample-decision">
+          <dt>개발자의 판단</dt>
+          <dd>캐시를 넣기 전에 N+1 쿼리부터 고치라고 함</dd>
+        </div>
+        <div>
+          <dt>그 뒤에 바뀐 것</dt>
+          <dd>파일 3개 수정, 테스트 실패에서 통과로</dd>
+        </div>
+      </dl>
     </figure>
   )
 }

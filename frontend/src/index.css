@@ -1,10 +1,76 @@
+/*
+ * 색은 세 가지다. 바탕(60%), 부(30%) 짙은 초록, 강조(10%) 황토.
+ * 화면은 다크 하나뿐이고, 바탕은 거의 검정에 가까운 초록이다.
+ * 황토는 누를 것과 그대로 받지 않은 판단에만 쓴다. 초록·빨강 상태색은 테스트 결과와 diff에만 쓴다.
+ * 글꼴은 기기의 한글 글꼴: 바로 뜨고, 바깥에서 글꼴을 받아 오지 않는다.
+ */
 :root {
-  font-family: system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
-  line-height: 1.5;
-  color: #1c1c1e;
-  background: #f6f5f2;
+  color-scheme: dark;
+
+  --deep: #153f34;
+  --deep-raised: #1d4d40;
+  --deep-rule: #356255;
+  --accent: #e0a526;
+  --accent-hover: #ecb843;
+  --on-accent: #14211c;
+  --on-deep: #f4f7f2;
+  --on-deep-muted: #bdd0c6;
+
+  --base: #0c1512;
+  --surface: #13201b;
+  --sunken: #1a2a24;
+  --hover: #1f322b;
+  --field: #0f1a16;
+  --field-rule: #587568;
+  --ink: #edf3ee;
+  --ink-muted: #a8bcb1;
+  --accent-text: #efc35c;
+  --strong: #bdd0c6;
+  --reel: #356255;
+  --rule: #2a4037;
+  --error: #ffb3ab;
+  --pass: #8fe6b8;
+  --mono: ui-monospace, 'SFMono-Regular', 'D2Coding', Consolas, 'Liberation Mono', monospace;
+
+  font-family: 'Pretendard', system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR',
+    sans-serif;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--base);
 }
 
 body {
   margin: 0;
+}
+
+a[href],
+button,
+summary,
+label[for],
+input[type='checkbox'],
+input[type='radio'] {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* 누를 수 있는 것은 올렸을 때와 눌렀을 때가 모두 보이게. :where 라서 화면별 규칙이 우선한다. */
+:where(button:not(:disabled), summary, a[href], input[type='file'] + label, input[type='radio'] + span):hover {
+  filter: brightness(0.94);
+}
+
+:where(button:not(:disabled), summary, a[href], input[type='file'] + label, input[type='radio'] + span):active {
+  filter: brightness(0.86);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

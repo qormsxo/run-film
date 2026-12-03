@@ -1,130 +1,368 @@
 /*
- * 업로드 화면. 왼쪽은 필름 화면과 같은 어두운 소개, 오른쪽은 밝은 입력칸.
- * 호박색은 "필름 만들기" 버튼·진행 막대와 예시의 "요구한 것"에만 쓴다.
+ * 홈(업로드) 화면
+ *
+ * 순서: 무엇을 해 주는지(초록) → 필름에 담기는 것(흰 바탕) → 만들기(입력은 흰 면, 올릴 내용은 초록 면).
+ * 반복하는 모양: 필름 칸. 판단 하나가 한 칸이고, 황토 칸이 지금 보여 주는 판단이다.
  */
 
-.upload {
-  --paper: #f6f5f2;
-  --surface: #fdfcfa;
-  --ink: #1d1c1a;
-  --ink-muted: #5f5b55;
-  --rule: #dedbd4;
-  --accent: #e8a33d;
-  --accent-hover: #f0b55a;
-  --error: #b3261e;
-  --ok: #1a7f37;
-  --mono: ui-monospace, 'SFMono-Regular', 'D2Coding', Consolas, 'Liberation Mono', monospace;
+.home {
+  --paper: var(--base);
+}
 
-  display: grid;
-  grid-template-columns: minmax(320px, 5fr) minmax(0, 7fr);
-  min-height: 100vh;
+.wrap {
+  box-sizing: border-box;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding-right: 32px;
+  padding-left: 32px;
+}
+
+.home :focus-visible {
+  outline: 2px solid var(--strong);
+  outline-offset: 3px;
+}
+
+.home .top :focus-visible,
+.home .hero :focus-visible,
+.home .order :focus-visible {
+  outline-color: var(--accent);
+}
+
+.skip-link {
+  position: absolute;
+  left: -999px;
+}
+
+.skip-link:focus {
+  left: 12px;
+  top: 12px;
+  z-index: 1;
+  padding: 10px 16px;
+  background: var(--surface);
   color: var(--ink);
 }
 
-.intro {
-  position: sticky;
-  top: 0;
-  box-sizing: border-box;
-  height: 100vh;
-  padding: 48px 40px;
-  overflow-y: auto;
-  background: #101114;
-  color-scheme: dark;
-  scrollbar-width: thin;
-  color: #f3f0ea;
+.top,
+.hero {
+  background: var(--deep);
+  color: var(--on-deep);
 }
 
-.upload-main {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 760px;
-  padding: 24px 56px 64px;
+.top {
+  border-bottom: 1px solid var(--deep-rule);
 }
 
-.example {
-  margin: 28px 0 0;
+.top-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 24px;
+  min-height: 64px;
+  padding-top: 8px;
+  padding-bottom: 8px;
 }
 
-.example figcaption {
-  font-size: 0.875rem;
-  color: #a8a49d;
-}
-
-.example ol {
-  margin: 14px 0 0;
-  padding: 20px 24px;
-  border: 1px solid #2b2d33;
-  border-radius: 14px;
-  background: #191b20;
-  list-style: none;
-}
-
-.example li {
-  color: #c9c6bf;
-}
-
-.example li + li {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid #2b2d33;
-}
-
-.example-step {
-  display: block;
-  margin-bottom: 2px;
-  font-size: 0.8125rem;
-  color: #a8a49d;
-}
-
-.example .example-asked {
-  color: #f3f0ea;
-  font-size: 1.25rem;
-  word-break: keep-all;
-  font-weight: 650;
-  line-height: 1.4;
-}
-
-.example-asked .example-step {
-  color: #e8a33d;
-  font-weight: 400;
-}
-
-:root:has(.upload) {
-  background: #f6f5f2;
-}
-
-.upload .wordmark {
-  margin: 0 0 28px;
-  font-size: 0.875rem;
-  color: #a8a49d;
-}
-
-.upload h1 {
+.brand {
+  display: inline-flex;
+  align-items: center;
   margin: 0;
-  font-size: clamp(2rem, 3.6vw, 3rem);
-  line-height: 1.2;
-  letter-spacing: -0.03em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.top nav {
+  display: flex;
+  gap: 8px;
+}
+
+.top nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--on-deep-muted);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+.top nav a:hover {
+  color: var(--on-deep);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  align-items: center;
+  gap: 56px;
+  padding-top: 80px;
+  padding-bottom: 88px;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(2.125rem, 4.6vw, 3.5rem);
+  line-height: 1.18;
+  letter-spacing: -0.035em;
   word-break: keep-all;
 }
 
-.upload-lead {
-  margin: 14px 0 0;
-  max-width: 62ch;
-  font-size: 1rem;
+.hero-lead {
+  max-width: 34em;
+  margin: 20px 0 32px;
+  color: var(--on-deep-muted);
+  font-size: 1.125rem;
   line-height: 1.7;
-  color: #a8a49d;
   word-break: keep-all;
 }
 
-.upload-lead strong {
-  color: #f3f0ea;
-  font-weight: 600;
+.cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 28px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.cta:hover {
+  background: var(--accent-hover);
+}
+
+.cta:active {
+  transform: translateY(1px);
+}
+
+.sample {
+  margin: 0;
+  padding: 24px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.sample figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+
+.sample-reel {
+  display: flex;
+  gap: 4px;
+  margin: 14px 0 6px;
+}
+
+.sample-reel i {
+  flex: 1;
+  height: 28px;
+  border-radius: 2px;
+  background: var(--reel);
+}
+
+.sample-reel i.on {
+  background: var(--accent);
+}
+
+.sample dl {
+  margin: 0;
+}
+
+.sample dl div {
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.sample dl div:first-child {
+  border-top: 0;
+}
+
+.sample dl div:last-child {
+  padding-bottom: 0;
+}
+
+.sample dt {
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+}
+
+.sample dd {
+  margin: 2px 0 0;
+  word-break: keep-all;
+}
+
+.sample .sample-decision dt {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.sample .sample-decision dd {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+}
+
+.contents {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 32px;
+  padding-top: 72px;
+  padding-bottom: 72px;
+}
+
+.home h2 {
+  margin: 0;
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+
+.contents dl {
+  margin: 0;
+}
+
+.contents dl div {
+  display: grid;
+  grid-template-columns: 9em minmax(0, 1fr);
+  gap: 16px;
+  padding: 20px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.contents dl div:first-child {
+  padding-top: 4px;
+  border-top: 0;
+}
+
+.contents dt {
+  font-weight: 700;
+}
+
+.contents dd {
+  margin: 0;
+  color: var(--ink-muted);
+  word-break: keep-all;
+}
+
+.make {
+  padding: 64px 0 72px;
+  border-top: 1px solid var(--rule);
+}
+
+.make h2 {
+  margin-bottom: 24px;
+}
+
+/* ---- 올릴 내용 ---- */
+
+.order {
+  position: sticky;
+  top: 24px;
+  padding: 24px;
+  border-radius: 8px;
+  background: var(--deep);
+  color: var(--on-deep);
+}
+
+.order h3 {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+}
+
+.order dl {
+  margin: 0 0 20px;
+}
+
+.order dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--deep-rule);
+  font-size: 0.9375rem;
+}
+
+.order dt {
+  color: var(--on-deep-muted);
+}
+
+.order dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.order .submit {
+  width: 100%;
+}
+
+.order .progress {
+  margin-top: 16px;
+}
+
+.order .progress-track {
+  background: var(--deep-rule);
+}
+
+.order .progress-label {
+  color: var(--on-deep);
+}
+
+.order-error {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--error);
+  font-size: 0.9375rem;
+}
+
+.order-note {
+  margin: 16px 0 0;
+  color: var(--on-deep-muted);
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+
+.bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 28px;
+  padding-bottom: 36px;
+  border-top: 1px solid var(--rule);
 }
 
 /* ---- 폼 ---- */
 
 .upload-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: 32px;
   margin: 0;
+}
+
+.fields {
+  padding: 0 32px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.field:last-child {
+  border-bottom: 0;
 }
 
 .field {
@@ -175,9 +413,9 @@
 
 .form-error {
   padding: 12px 16px;
-  border: 1px solid rgba(179, 38, 30, 0.35);
+  border: 1px solid var(--error);
   border-radius: 8px;
-  background: #fff;
+  background: var(--field);
 }
 
 /* ---- 도구 고르기 ---- */
@@ -200,26 +438,27 @@
 
 .tool-tab span {
   display: inline-block;
-  min-height: 40px;
+  box-sizing: border-box;
+  min-height: 44px;
   padding: 8px 16px;
   border-radius: 7px;
   font-size: 0.9375rem;
-  line-height: 24px;
+  line-height: 28px;
   cursor: pointer;
 }
 
 .tool-tab span:hover {
-  background: #efede8;
+  background: var(--hover);
 }
 
 .tool-tab input:checked + span {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--deep);
+  color: var(--on-deep);
   font-weight: 600;
 }
 
 .tool-tab input:focus-visible + span {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--strong);
   outline-offset: 2px;
 }
 
@@ -268,7 +507,7 @@
 .guide-steps code {
   padding: 1px 5px;
   border-radius: 4px;
-  background: #ecebe6;
+  background: var(--sunken);
   font-family: var(--mono);
   font-size: 0.8125rem;
 }
@@ -293,7 +532,7 @@
   min-width: 0;
   padding: 4px 8px;
   border-radius: 6px;
-  background: #ecebe6;
+  background: var(--sunken);
   font-family: var(--mono);
   font-size: 0.8125rem;
   overflow-wrap: anywhere;
@@ -302,11 +541,13 @@
 .copy-button,
 .picker-remove,
 .secondary {
-  min-height: 32px;
+  flex: none;
+  white-space: nowrap;
+  min-height: 44px;
   padding: 0 10px;
   border: 1px solid var(--rule);
   border-radius: 6px;
-  background: #fff;
+  background: var(--field);
   color: var(--ink);
   font: inherit;
   font-size: 0.8125rem;
@@ -316,7 +557,7 @@
 .copy-button:hover,
 .picker-remove:hover,
 .secondary:hover {
-  background: #efede8;
+  background: var(--hover);
 }
 
 /* ---- 파일 고르기 ---- */
@@ -324,14 +565,14 @@
 .picker {
   margin-top: 12px;
   padding: 16px;
-  border: 1px dashed #c9c5bc;
+  border: 1px dashed var(--field-rule);
   border-radius: 10px;
   background: var(--surface);
 }
 
 .picker--dragging {
-  border-color: var(--ink);
-  background: #efede8;
+  border-color: var(--strong);
+  background: var(--hover);
 }
 
 .picker-input {
@@ -344,22 +585,22 @@
 .picker-button {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--strong);
   border-radius: 8px;
-  background: #fff;
+  background: var(--field);
   font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .picker-button:hover {
-  background: #efede8;
+  background: var(--hover);
 }
 
 .picker-input:focus-visible + .picker-button {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--strong);
   outline-offset: 2px;
 }
 
@@ -418,9 +659,9 @@
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid #c9c5bc;
+  border: 1px solid var(--field-rule);
   border-radius: 8px;
-  background: #fff;
+  background: var(--field);
   color: var(--ink);
   font: inherit;
 }
@@ -431,7 +672,7 @@
 
 .text-field input:focus-visible,
 .text-field textarea:focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--strong);
   outline-offset: 1px;
 }
 
@@ -452,18 +693,10 @@
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--ink);
+  accent-color: var(--accent);
 }
 
 /* ---- 보내기 ---- */
-
-.submit-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  padding-top: 32px;
-}
 
 .submit {
   display: inline-flex;
@@ -475,7 +708,7 @@
   border: 0;
   border-radius: 10px;
   background: var(--accent);
-  color: #1d1c1a;
+  color: var(--on-accent);
   font: inherit;
   font-size: 1rem;
   font-weight: 650;
@@ -496,7 +729,7 @@
 .secondary:focus-visible,
 .copy-button:focus-visible,
 .picker-remove:focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--strong);
   outline-offset: 2px;
 }
 
@@ -562,7 +795,7 @@
 }
 
 .server-status {
-  margin: 28px 0 0;
+  margin: 0;
   font-size: 0.8125rem;
 }
 
@@ -575,31 +808,42 @@
 }
 
 @media (max-width: 960px) {
-  .upload {
+  .hero-grid,
+  .contents,
+  .upload-form {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .intro {
-    position: static;
-    height: auto;
-    padding: 40px 32px;
+  .hero-grid {
+    gap: 40px;
+    padding-top: 56px;
+    padding-bottom: 56px;
   }
 
-  .upload-main {
-    margin: 0 auto;
-    padding: 8px 32px 56px;
+  .order {
+    position: static;
   }
 }
 
 @media (max-width: 640px) {
-  .intro,
-  .upload-main {
-    padding: 28px 16px 40px;
+  .wrap {
+    padding-right: 16px;
+    padding-left: 16px;
   }
 
+  .fields {
+    padding: 0 16px;
+  }
+
+  .contents {
+    padding-top: 48px;
+    padding-bottom: 48px;
+  }
+
+  .contents dl div,
   .guide-paths div {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
+    gap: 4px;
   }
 
   .picker-drop {
@@ -607,13 +851,7 @@
     margin: 8px 0 0;
   }
 
-  .submit {
+  .done .submit {
     width: 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .progress-fill {
-    transition: none;
   }
 }
