@@ -101,7 +101,7 @@ public final class SecretMasker {
         if (text == null || text.isEmpty()) {
             return text;
         }
-        String result = text;
+        String result = withoutNul(text);
         for (Rule rule : RULES) {
             result = apply(rule, result, report);
         }
@@ -113,7 +113,12 @@ public final class SecretMasker {
         if (text == null || text.isEmpty()) {
             return text;
         }
-        return mask(apply(ENV_VALUE, text, report), report);
+        return mask(apply(ENV_VALUE, withoutNul(text), report), report);
+    }
+
+    /** UTF-16 명령 출력에 섞이는 빈 글자. PostgreSQL이 저장하지 못하고, 글자 사이에 끼면 비밀값 규칙도 피해 간다. */
+    private static String withoutNul(String text) {
+        return text.indexOf(0) < 0 ? text : text.replace(String.valueOf((char) 0), "");
     }
 
     /**

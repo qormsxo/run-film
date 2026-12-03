@@ -23,6 +23,15 @@ class SecretMaskerTest {
         return masker.mask(text, new MaskingReport());
     }
 
+    @Test
+    void DB가_받지_못하는_빈_글자를_지우고_그_사이에_숨은_토큰도_가린다() {
+        String nul = String.valueOf((char) 0);
+
+        assertThat(mask("wsl" + nul + " 출력")).isEqualTo("wsl 출력");
+        assertThat(mask(String.join(nul, GITHUB.split("")))).isEqualTo("[MASKED:GITHUB_TOKEN]");
+        assertThat(masker.maskEnvFile("A" + nul + "=1", new MaskingReport())).doesNotContain(nul);
+    }
+
     @Nested
     class 형식이_정해진_토큰 {
 
