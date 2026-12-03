@@ -78,7 +78,7 @@ runfilm:
     resume-on-startup: true       # 재시작 시 끝나지 못한 작업 이어서 실행
 
 server:
-  port: 8080
+  port: ${PORT:8080}            # Render 같은 호스팅은 PORT로 알려 준다
   shutdown: graceful
   tomcat:
     # 제한을 넘은 업로드도 끝까지 읽은 뒤 413을 보내야 클라이언트가 연결 끊김 대신 오류 응답을 받는다

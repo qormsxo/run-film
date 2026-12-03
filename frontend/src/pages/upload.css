@@ -272,6 +272,12 @@
   color: var(--on-deep);
 }
 
+.order-wake {
+  margin: 0 0 12px;
+  color: var(--on-deep-muted);
+  font-size: 0.875rem;
+}
+
 .order h3 {
   margin: 0 0 8px;
   font-size: 1.125rem;

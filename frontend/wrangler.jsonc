@@ -1,0 +1,21 @@
+// Cloudflare Workers 배포 설정. 순서는 docs/DEPLOY-FREE.md
+{
+  "name": "run-film",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // 해시가 붙은 파일은 Worker를 거치지 않고 바로 내준다
+    "run_worker_first": ["/*", "!/assets/*"]
+  },
+  // 백엔드가 잠들지 않게 14분마다 상태를 확인한다 (Render 무료 서버는 15분 동안 요청이 없으면 잠든다)
+  "triggers": {
+    "crons": ["*/14 * * * *"]
+  },
+  "vars": {
+    // Render에서 만든 백엔드 주소로 바꾼다 (끝에 / 없이)
+    "BACKEND_URL": "https://run-film-api.onrender.com"
+  }
+}

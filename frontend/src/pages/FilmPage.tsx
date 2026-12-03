@@ -15,6 +15,8 @@ type Load =
   | { kind: 'loaded'; film: PublicFilm }
 
 const POLL_MS = 3000
+/** 이만큼 지나도 답이 없으면 잠든 서버를 깨우는 중이라고 알린다 (무료 호스팅) */
+const WAKE_NOTICE_MS = 4000
 
 export function FilmPage({ slug }: { slug: string }) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' })
@@ -49,7 +51,7 @@ export function FilmPage({ slug }: { slug: string }) {
   }, [load])
 
   if (load.kind === 'loading') {
-    return <Notice title="필름을 불러오는 중입니다" />
+    return <LoadingNotice />
   }
   if (load.kind === 'not-found') {
     return (
@@ -162,6 +164,19 @@ function ReadyFilm({ film }: { film: PublicFilm }) {
         </p>
       </footer>
     </main>
+  )
+}
+
+function LoadingNotice() {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), WAKE_NOTICE_MS)
+    return () => window.clearTimeout(timer)
+  }, [])
+  return (
+    <Notice title="필름을 불러오는 중입니다">
+      {slow ? '잠든 서버를 깨우는 중입니다. 1분 넘게 걸릴 수 있으니 창을 닫지 말고 기다려 주세요.' : undefined}
+    </Notice>
   )
 }
 

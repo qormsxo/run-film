@@ -22,6 +22,9 @@ type Phase =
 
 const MB = 1024 * 1024
 const POLL_MS = 1500
+/** 이만큼 지나도 서버가 답하지 않으면 잠든 서버를 깨우는 중이라고 알린다 (무료 호스팅) */
+const WAKE_NOTICE_MS = 4000
+const OPTIONS_RETRY_MS = 5000
 const TITLE_MAX = 100
 const DESCRIPTION_MAX = 1000
 
@@ -57,16 +60,29 @@ export function HomePage() {
   const [aiSummary, setAiSummary] = useState(false)
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
   const [touched, setTouched] = useState(false)
+  const [serverReady, setServerReady] = useState(false)
+  const waking = useSlow(!serverReady, WAKE_NOTICE_MS)
 
   useEffect(() => {
     document.title = 'Run Film · AI와 일한 기록을 2분 필름으로'
     const controller = new AbortController()
-    fetchUploadOptions(controller.signal)
-      .then(setOptions)
-      .catch(() => {
-        // 설정을 못 읽어도 기본값으로 올릴 수 있다. 서버가 다시 한 번 검사한다.
-      })
-    return () => controller.abort()
+    let timer: number | undefined
+    const load = () => {
+      fetchUploadOptions(controller.signal)
+        .then((loaded) => {
+          setOptions(loaded)
+          setServerReady(true)
+        })
+        .catch(() => {
+          // 그동안은 기본값을 쓴다. 서버가 깨어나면 토큰 칸과 AI 요약 칸이 나타나야 하므로 다시 묻는다
+          if (!controller.signal.aborted) timer = window.setTimeout(load, OPTIONS_RETRY_MS)
+        })
+    }
+    load()
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
   }, [])
 
   // 분석 진행 상황을 따라간다
@@ -305,6 +321,11 @@ export function HomePage() {
                       </div>
                     )}
                   </dl>
+                  {waking && (
+                    <p className="order-wake" role="status">
+                      잠든 서버를 깨우는 중입니다. 1분 넘게 걸릴 수 있습니다.
+                    </p>
+                  )}
                   <button type="submit" className="submit" disabled={busy}>
                     {phase.kind === 'uploading'
                       ? '올리는 중…'
@@ -659,6 +680,17 @@ function Done({ created, onReset }: { created: CreatedFilm; onReset: () => void 
       </p>
     </section>
   )
+}
+
+/** active 상태가 ms 넘게 이어지면 true */
+function useSlow(active: boolean, ms: number) {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (!active) return
+    const timer = window.setTimeout(() => setSlow(true), ms)
+    return () => window.clearTimeout(timer)
+  }, [active, ms])
+  return active && slow
 }
 
 function ServerStatus() {

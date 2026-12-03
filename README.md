@@ -198,6 +198,7 @@ http://localhost:3000 을 열면 업로드 화면이 나옵니다. 도구를 고
 ## 배포 (Cloudflare)
 
 [docs/DEPLOY.md](docs/DEPLOY.md)에 순서대로 정리했습니다. 요약:
+n도메인 없이 무료로 올리는 방법(Cloudflare + Render + Supabase)은 [docs/DEPLOY-FREE.md](docs/DEPLOY-FREE.md)에 있습니다.
 
 1. Docker가 되는 리눅스 서버 한 대 (2 vCPU / 4GB 이상 권장)
 2. Cloudflare Zero Trust에서 Tunnel을 만들고, 공개 호스트 이름을 `http://frontend:80`으로 연결
