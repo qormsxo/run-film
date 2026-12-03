@@ -58,6 +58,7 @@ services:
     restart: unless-stopped
     environment:
       CLIENT_MAX_BODY_SIZE: 100m   # Cloudflare 프록시 상한과 맞춘다
+      SITE_URL: ${PUBLIC_BASE_URL}
     depends_on:
       backend:
         condition: service_healthy

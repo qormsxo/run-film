@@ -1,6 +1,7 @@
 # nginx 공식 이미지가 시작할 때 ${변수}를 환경 변수 값으로 바꿔 /etc/nginx/conf.d/default.conf 를 만든다.
 # (정의된 환경 변수만 바꾸므로 $host 같은 nginx 변수는 그대로 남는다)
 #   CLIENT_MAX_BODY_SIZE  업로드 상한. 개발 250m, 배포 100m (Cloudflare 프록시 상한)
+#   SITE_URL              검색·공유 미리보기에 쓰는 사이트 주소 (끝에 / 없이)
 
 # Cloudflare Tunnel 뒤에서는 모든 요청이 cloudflared 컨테이너에서 오므로 $remote_addr가 다 같다.
 # 실제 방문자 IP는 Cloudflare가 붙여 주는 CF-Connecting-IP 헤더에 있다. 없으면(로컬 개발) 원래 주소를 쓴다.
@@ -28,6 +29,10 @@ server {
 
     client_max_body_size ${CLIENT_MAX_BODY_SIZE};
 
+    # index.html의 __SITE_URL__ 자리에 실제 주소를 넣는다
+    sub_filter '__SITE_URL__' '${SITE_URL}';
+    sub_filter_once off;
+
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy strict-origin-when-cross-origin always;
     add_header X-Frame-Options DENY always;
@@ -50,6 +55,38 @@ server {
         add_header Cache-Control "public, max-age=31536000, immutable";
         add_header X-Content-Type-Options nosniff always;
         try_files $uri =404;
+    }
+
+    # ---- 검색 엔진 ----
+    location = /robots.txt {
+        default_type text/plain;
+        return 200 "User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${SITE_URL}/sitemap.xml\n";
+    }
+
+    # 검색에 올릴 화면은 홈 하나뿐이다
+    location = /sitemap.xml {
+        default_type application/xml;
+        return 200 '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${SITE_URL}/</loc></url></urlset>';
+    }
+
+    location = / {
+        add_header Link '<${SITE_URL}/>; rel="canonical"';
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header X-Frame-Options DENY always;
+        try_files /index.html =404;
+    }
+
+    # 필름은 링크를 받은 사람만 보라고 만든 것이라 검색 결과에 올리지 않는다.
+    # robots.txt로 막으면 아래 헤더를 읽지 못하므로 /f/ 는 막지 않는다
+    location /f/ {
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options nosniff always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header X-Frame-Options DENY always;
+        try_files /index.html =404;
     }
 
     # SPA 라우팅: /f/{slug} 같은 경로는 index.html 로. index.html은 배포하면 바로 바뀌어야 하므로 캐시하지 않는다

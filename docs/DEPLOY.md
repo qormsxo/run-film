@@ -101,6 +101,12 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod logs cloudflared 
 - **봇 차단**: Bot Fight Mode를 켜면 스크립트(curl)의 업로드가 403으로 막힐 수 있습니다. 그러면 WAF에서 `/api/films` 경로와 `X-Upload-Token` 헤더가 있는 요청을 건너뛰는 규칙을 추가하세요.
 - **추가 속도 제한**(선택): nginx가 IP당 업로드를 분당 6회로 막고 있습니다. 더 앞에서 막고 싶으면 Cloudflare Rate Limiting 규칙을 `/api/films`에 겁니다.
 
+### 검색 노출 (SEO)
+
+- 홈 화면만 검색에 올립니다. 제목, 설명, 공유 미리보기 글, `robots.txt`, `sitemap.xml`, 대표 주소(canonical)가 `PUBLIC_BASE_URL`을 따릅니다.
+- 공유 필름(`/f/...`)은 `X-Robots-Tag: noindex`로 검색 결과에서 뺍니다.
+- 배포 후 [Google Search Console](https://search.google.com/search-console)과 네이버 서치어드바이저에 도메인을 등록하고 `sitemap.xml`을 제출하면 수집이 빨라집니다.
+
 ## 7. 운영
 
 ```bash
