@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { Highlight, JudgmentType, Turn } from '../api/film'
 import { TYPE_LABELS, typeClass } from './format'
 
@@ -15,25 +16,25 @@ const DENSE_FROM = 120
 export function FilmStrip({ turns, highlights, index, onSelect }: Props) {
   if (turns.length === 0) return null
   const highlightOf = new Map(highlights.map((h, i) => [h.details.turn, i]))
-  const counted = turns.filter((t) => !t.approval)
+  const counted = turns.filter((turn) => !turn.approval)
 
   return (
-    <section className="strip" aria-label="메시지 종류별 흐름">
+    <section className="strip" aria-label={t('메시지 종류별 흐름', 'Messages by kind')}>
       <ol className={`strip-cells${turns.length > DENSE_FROM ? ' strip-cells--dense' : ''}`}>
-        {turns.map((t) => {
-          const target = highlightOf.get(t.index)
-          const name = t.approval ? '동의' : TYPE_LABELS[t.primaryType]
-          const cell = `strip-cell ${t.approval ? 't-approval' : typeClass(t.primaryType)}`
+        {turns.map((turn) => {
+          const target = highlightOf.get(turn.index)
+          const name = turn.approval ? t('동의', 'Approval') : TYPE_LABELS[turn.primaryType]
+          const cell = `strip-cell ${turn.approval ? 't-approval' : typeClass(turn.primaryType)}`
           return (
-            <li key={t.index}>
+            <li key={turn.index}>
               {target === undefined ? (
-                <span className={cell} title={`${name}: ${t.text}`} />
+                <span className={cell} title={`${name}: ${turn.text}`} />
               ) : (
                 <button
                   type="button"
                   className={`${cell} strip-cell--on`}
-                  title={`${name}: ${t.text}`}
-                  aria-label={`판단 ${target + 1}로 이동: ${name}`}
+                  title={`${name}: ${turn.text}`}
+                  aria-label={t(`판단 ${target + 1}로 이동: ${name}`, `Go to judgment ${target + 1}: ${name}`)}
                   aria-current={target === index ? 'true' : undefined}
                   onClick={() => onSelect(target)}
                 />
@@ -46,7 +47,7 @@ export function FilmStrip({ turns, highlights, index, onSelect }: Props) {
         {TYPES.map((type) => (
           <li key={type} className={typeClass(type)}>
             <span className="strip-dot" aria-hidden="true" />
-            {TYPE_LABELS[type]} {counted.filter((t) => t.primaryType === type).length}
+            {TYPE_LABELS[type]} {counted.filter((turn) => turn.primaryType === type).length}
           </li>
         ))}
       </ul>

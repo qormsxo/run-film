@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { TestBadge } from '../api/film'
 
 type Props = {
@@ -16,7 +17,9 @@ export function TestResultBadge({ badge, emptyText, prefix }: Props) {
   const passed = badge.status === 'PASSED'
   let count = ''
   if (badge.total != null) {
-    count = passed ? ` · ${badge.total}개` : ` · ${badge.failed ?? '?'}/${badge.total}개 실패`
+    count = passed
+      ? t(` · ${badge.total}개`, ` · ${badge.total} total`)
+      : t(` · ${badge.failed ?? '?'}/${badge.total}개 실패`, ` · ${badge.failed ?? '?'}/${badge.total} failed`)
   }
   return (
     <p className={`test-badge ${passed ? 'test-badge--pass' : 'test-badge--fail'}`}>
@@ -25,7 +28,7 @@ export function TestResultBadge({ badge, emptyText, prefix }: Props) {
         {passed ? '✓' : '✕'}
       </span>
       <span className="test-badge-text">
-        {passed ? '테스트 통과' : '테스트 실패'}
+        {passed ? t('테스트 통과', 'Tests passed') : t('테스트 실패', 'Tests failed')}
         {count}
       </span>
       <code className="test-badge-command">{badge.command}</code>

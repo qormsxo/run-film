@@ -13,6 +13,7 @@ export default {
     if (url.pathname.startsWith('/api/')) return proxy(request, url, env)
     if (url.pathname === '/robots.txt') return robots(url.origin)
     if (url.pathname === '/sitemap.xml') return sitemap(url.origin)
+    if (url.pathname === '/en') return Response.redirect(`${url.origin}/en/${url.search}`, 301)
     return page(request, url, env)
   },
 
@@ -35,9 +36,10 @@ async function keepAwake(env) {
 
 async function proxy(request, url, env) {
   if (!env.BACKEND_URL) return problem(502, '백엔드 주소(BACKEND_URL)가 설정되지 않았습니다.')
-  // 토큰 없는 업로드는 큰 본문이 백엔드까지 가기 전에 돌려보낸다. 토큰이 맞는지는 백엔드가 확인한다
-  if (request.method === 'POST' && url.pathname === '/api/films' && !request.headers.get('X-Upload-Token')) {
-    return problem(401, '업로드 토큰이 필요합니다.')
+  // 누구나 올릴 수 있으므로 한 IP가 몰아 올리는 것만 막는다 (wrangler.jsonc의 ratelimits)
+  if (request.method === 'POST' && url.pathname === '/api/films' && env.UPLOAD_LIMIT) {
+    const { success } = await env.UPLOAD_LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') ?? 'unknown' })
+    if (!success) return problem(429, '업로드를 너무 자주 했습니다. 1분 뒤에 다시 시도하세요.')
   }
   const target = new URL(url.pathname + url.search, env.BACKEND_URL)
   const forwarded = new Request(target, request)
@@ -51,7 +53,9 @@ async function proxy(request, url, env) {
 }
 
 async function page(request, url, env) {
-  const asset = await env.ASSETS.fetch(request)
+  // 영어 화면의 모든 경로는 en/index.html 하나가 받는다
+  const english = url.pathname.startsWith('/en/')
+  const asset = await env.ASSETS.fetch(english ? new Request(new URL('/en/', url), request) : request)
   const type = asset.headers.get('Content-Type') ?? ''
   if (!type.includes('text/html') || asset.status !== 200) return asset
 
@@ -61,9 +65,9 @@ async function page(request, url, env) {
   headers.delete('ETag')
   headers.set('Cache-Control', 'no-cache')
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value)
-  if (url.pathname === '/') headers.set('Link', `<${url.origin}/>; rel="canonical"`)
+  if (url.pathname === '/' || url.pathname === '/en/') headers.set('Link', `<${url.origin}${url.pathname}>; rel="canonical"`)
   // 필름은 링크를 받은 사람만 보라고 만든 것이라 검색 결과에 올리지 않는다
-  if (url.pathname.startsWith('/f/')) headers.set('X-Robots-Tag', 'noindex, nofollow')
+  if (/^(\/en)?\/f\//.test(url.pathname)) headers.set('X-Robots-Tag', 'noindex, nofollow')
   return new Response(html, { status: 200, headers })
 }
 
@@ -73,10 +77,14 @@ function robots(origin) {
   })
 }
 
-// 검색에 올릴 화면은 홈 하나뿐이다
+// 검색에 올릴 화면은 한국어와 영어 홈뿐이다
 function sitemap(origin) {
+  const alternates = [['ko', '/'], ['en', '/en/']]
+    .map(([lang, path]) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${origin}${path}"/>`)
+    .join('')
+  const urls = ['/', '/en/'].map((path) => `<url><loc>${origin}${path}</loc>${alternates}</url>`).join('')
   return new Response(
-    `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${origin}/</loc></url></urlset>`,
+    `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls}</urlset>`,
     { headers: { 'Content-Type': 'application/xml; charset=utf-8' } },
   )
 }

@@ -1,3 +1,4 @@
+import { lang, t } from '../i18n'
 export type UploadOptions = {
   tokenRequired: boolean
   maxSessionFiles: number
@@ -56,6 +57,7 @@ export function uploadFilm(input: UploadInput, onProgress: (ratio: number) => vo
   form.append('title', input.title)
   if (input.description) form.append('description', input.description)
   if (input.aiSummary) form.append('aiSummary', 'true')
+  form.append('lang', lang)
   for (const file of input.sessionLogs) form.append('sessionLogs', file)
   if (input.repoBundle) form.append('repoBundle', input.repoBundle)
 
@@ -73,7 +75,8 @@ export function uploadFilm(input: UploadInput, onProgress: (ratio: number) => vo
       }
       reject(new UploadError(errorMessage(xhr.status, xhr.responseText)))
     }
-    xhr.onerror = () => reject(new UploadError('서버에 연결하지 못했습니다. 네트워크를 확인하고 다시 시도하세요.'))
+    xhr.onerror = () =>
+      reject(new UploadError(t('서버에 연결하지 못했습니다. 네트워크를 확인하고 다시 시도하세요.', 'Could not reach the server. Check your network and try again.')))
     xhr.send(form)
   })
 }
@@ -81,19 +84,20 @@ export function uploadFilm(input: UploadInput, onProgress: (ratio: number) => vo
 function errorMessage(status: number, body: string): string {
   try {
     const problem = JSON.parse(body) as { detail?: string }
-    if (problem.detail) return problem.detail
+    // 서버의 설명은 한국어라 영어 화면에서는 상태 코드로 설명한다
+    if (problem.detail && lang === 'ko') return problem.detail
   } catch {
     // 본문이 JSON이 아니면 상태 코드로 설명한다 (nginx·Cloudflare가 먼저 막은 경우)
   }
   switch (status) {
     case 401:
-      return '업로드 토큰이 없거나 틀렸습니다.'
+      return t('업로드 토큰이 없거나 틀렸습니다.', 'The upload token is missing or wrong.')
     case 413:
-      return '파일이 너무 큽니다. 오래된 세션 로그를 빼고 다시 올리세요.'
+      return t('파일이 너무 큽니다. 오래된 세션 로그를 빼고 다시 올리세요.', 'The files are too large. Remove older session logs and try again.')
     case 429:
-      return '잠시 후 다시 시도하세요. 1분에 올릴 수 있는 횟수를 넘었습니다.'
+      return t('잠시 후 다시 시도하세요. 1분에 올릴 수 있는 횟수를 넘었습니다.', 'Too many uploads in a minute. Try again shortly.')
     default:
-      return `업로드에 실패했습니다 (HTTP ${status}).`
+      return t(`업로드에 실패했습니다 (HTTP ${status}).`, `Upload failed (HTTP ${status}). Check your files and title.`)
   }
 }
 

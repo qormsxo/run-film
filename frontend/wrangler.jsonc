@@ -10,12 +10,15 @@
     // 해시가 붙은 파일은 Worker를 거치지 않고 바로 내준다
     "run_worker_first": ["/*", "!/assets/*"]
   },
-  // 백엔드가 잠들지 않게 14분마다 상태를 확인한다 (Render 무료 서버는 15분 동안 요청이 없으면 잠든다)
+  // 한국 시간 오전 8시부터 오후 6시까지 14분마다 상태를 확인해 백엔드가 잠들지 않게 한다
+  // (Render 무료 서버는 15분 동안 요청이 없으면 잠든다). cron은 UTC라서 23시와 0~8시가 한국의 8~17시다
   "triggers": {
-    "crons": ["*/14 * * * *"]
+    "crons": ["*/14 23,0-8 * * *"]
   },
+  // 필름 만들기는 IP마다 1분에 6번까지
+  "ratelimits": [{ "name": "UPLOAD_LIMIT", "namespace_id": "1001", "simple": { "limit": 6, "period": 60 } }],
   "vars": {
     // Render에서 만든 백엔드 주소로 바꾼다 (끝에 / 없이)
-    "BACKEND_URL": "https://run-film-api.onrender.com"
+    "BACKEND_URL": "https://run-film.onrender.com"
   }
 }

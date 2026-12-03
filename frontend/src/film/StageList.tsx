@@ -1,3 +1,4 @@
+import { count, t } from '../i18n'
 import type { Highlight, Story } from '../api/film'
 import { labelText, typeClass, when } from './format'
 
@@ -12,10 +13,12 @@ type Props = {
 export function StageList({ story, highlights, index, onSelect }: Props) {
   return (
     <section className="flow" aria-labelledby="flow-title">
-      <h2 id="flow-title">전체 흐름</h2>
+      <h2 id="flow-title">{t('전체 흐름', 'Full story')}</h2>
       <p className="flow-lead">
-        {story.stages.length}단계로 나눠 중요한 판단 {highlights.length}개를 요약했습니다. 누르면 위에서 자세히 볼 수
-        있습니다.
+        {t(
+          `${story.stages.length}단계로 나눠 중요한 판단 ${highlights.length}개를 요약했습니다. 누르면 위에서 자세히 볼 수 있습니다.`,
+          `${count(highlights.length, 'key judgment')} in ${count(story.stages.length, 'stage')}. Select one to see it above.`,
+        )}
       </p>
       <ol className="stages">
         {story.stages.map((stage, s) => (

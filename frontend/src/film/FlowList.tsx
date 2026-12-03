@@ -1,3 +1,4 @@
+import { count, t } from '../i18n'
 import { useState } from 'react'
 import type { Highlight, Turn } from '../api/film'
 import { labelText, typeClass, when } from './format'
@@ -22,33 +23,36 @@ export function FlowList({ turns, highlights, index, onSelect }: Props) {
 
   return (
     <section className="flow" aria-labelledby="flow-title">
-      <h2 id="flow-title">전체 흐름</h2>
+      <h2 id="flow-title">{t('전체 흐름', 'Full story')}</h2>
       <p className="flow-lead">
-        사용자가 보낸 메시지 {turns.length}개입니다. 굵은 줄이 위에서 재생하는 판단이고, 누르면 그 판단으로 갑니다.
+        {t(
+          `사용자가 보낸 메시지 ${turns.length}개입니다. 굵은 줄이 위에서 재생하는 판단이고, 누르면 그 판단으로 갑니다.`,
+          `${count(turns.length, 'message')} from the developer. Bold rows are the judgments played above; select one to jump to it.`,
+        )}
       </p>
       <ol>
-        {shown.map((t) => {
-          const target = highlightOf.get(t.index)
+        {shown.map((turn) => {
+          const target = highlightOf.get(turn.index)
           const body = (
             <>
-              <time className="flow-time" dateTime={t.occurredAt}>
-                {when(t.occurredAt)}
+              <time className="flow-time" dateTime={turn.occurredAt}>
+                {when(turn.occurredAt)}
               </time>
               <span className="flow-body">
-                <span className={`flow-kind ${t.approval ? 't-approval' : typeClass(t.primaryType)}`}>
-                  {t.approval ? '동의' : labelText({ type: t.primaryType, subtype: t.primarySubtype })}
-                  {t.kind === 'ANSWER' ? ' · AI 질문에 답함' : ''}
+                <span className={`flow-kind ${turn.approval ? 't-approval' : typeClass(turn.primaryType)}`}>
+                  {turn.approval ? t('동의', 'Approval') : labelText({ type: turn.primaryType, subtype: turn.primarySubtype })}
+                  {turn.kind === 'ANSWER' ? t(' · AI 질문에 답함', ' · answered the AI') : ''}
                 </span>
                 <span className="flow-text">
-                  {t.text || (t.pasted ? '(붙여 넣은 글)' : '')}
+                  {turn.text || (turn.pasted ? t('(붙여 넣은 글)', '(pasted text)') : '')}
                 </span>
               </span>
             </>
           )
           return (
-            <li key={t.index}>
+            <li key={turn.index}>
               {target === undefined ? (
-                <div className={`flow-row${t.approval ? ' flow-row--quiet' : ''}`}>{body}</div>
+                <div className={`flow-row${turn.approval ? ' flow-row--quiet' : ''}`}>{body}</div>
               ) : (
                 <button
                   type="button"
@@ -65,7 +69,7 @@ export function FlowList({ turns, highlights, index, onSelect }: Props) {
       </ol>
       {turns.length > INITIAL_ROWS && (
         <button type="button" className="text-button flow-more" onClick={() => setExpanded((e) => !e)}>
-          {expanded ? '앞부분만 보기' : `나머지 ${turns.length - INITIAL_ROWS}개 더 보기`}
+          {expanded ? t('앞부분만 보기', 'Show less') : t(`나머지 ${turns.length - INITIAL_ROWS}개 더 보기`, `Show ${turns.length - INITIAL_ROWS} more`)}
         </button>
       )}
     </section>

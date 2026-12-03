@@ -1,9 +1,9 @@
 /*
  * Run Film 필름 화면
  *
- * 색은 index.css의 세 가지. 바탕은 흰색, 재생 화면은 짙은 초록, 황토는 재생 버튼과 "그대로 받지 않은 판단".
+ * 색은 index.css의 세 가지. 짙은 초록은 개발자의 판단 칸, 황토는 재생 버튼과 "그대로 받지 않은 판단".
  * 판단 종류는 색이 아니라 이름표 글자로 구분한다. 초록/빨강은 테스트 결과와 diff에만 쓴다.
- * 구성: 판단 하나는 상황 → 판단 → 바뀐 것을 세로 선 하나로 잇는다.
+ * 구성: 보고서처럼 가는 줄로 나눈다. 판단 하나는 상황 → 판단 → 바뀐 것 세 칸이다.
  * 움직임: 진행 막대와, 판단이 바뀔 때의 짧은 페이드.
  */
 
@@ -22,7 +22,7 @@
   --del-bg: rgba(255, 150, 140, 0.16);
   --del-ink: #ffc4be;
 
-  max-width: 1040px;
+  max-width: 880px;
   margin: 0 auto;
   padding: 56px 24px 80px;
   color: var(--ink);
@@ -42,14 +42,13 @@
 
 .film-header h1 {
   margin: 0;
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
-  line-height: 1.2;
+  font-size: clamp(1.5rem, 3vw, 1.875rem);
+  line-height: 1.3;
   letter-spacing: -0.01em;
 }
 
 .film-description {
-  margin: 10px 0 0;
-  font-size: 1.125rem;
+  margin: 8px 0 0;
   color: var(--ink-muted);
   max-width: 60ch;
 }
@@ -73,21 +72,21 @@
 }
 
 .headline {
-  margin: 36px 0 0;
-  max-width: 62ch;
+  margin: 32px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
   color: var(--ink-muted);
-  font-size: 1.0625rem;
-  line-height: 1.6;
+  line-height: 1.7;
+  word-break: keep-all;
 }
 
 .headline-figure {
   display: block;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
   color: var(--ink);
-  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-size: 1.375rem;
   font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  line-height: 1.4;
   font-variant-numeric: tabular-nums;
 }
 
@@ -122,7 +121,7 @@
   height: 40px;
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--type) 45%, transparent);
-  border-radius: 4px;
+  border-radius: 2px;
   background: none;
 }
 
@@ -180,22 +179,17 @@
 }
 
 .metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 20px 0 0;
-  border-top: 1px solid var(--rule);
+  margin: 16px 0 0;
   border-bottom: 1px solid var(--rule);
 }
 
 .metric {
-  min-width: 0;
-  padding: 16px 20px;
-  border-left: 1px solid var(--rule);
-}
-
-.metric:first-child {
-  padding-left: 0;
-  border-left: 0;
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
 }
 
 .metric dt {
@@ -204,25 +198,22 @@
 }
 
 .metric dd {
-  margin: 4px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin: 0;
 }
 
 .metric-value {
-  display: block;
-  font-size: 1.75rem;
-  font-weight: 650;
+  min-width: 3.5em;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
 }
 
 .metric-note {
-  display: block;
-  margin-top: 2px;
   font-size: 0.8125rem;
   color: var(--ink-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* 처음 요청 → 중간에 바꾼 것 → 최종 결과 */
@@ -310,16 +301,19 @@
 /* ---- 스크린 ---- */
 
 .stage {
-  --soft: var(--on-deep-muted);
+  --soft: var(--ink-muted);
   --mark: var(--accent);
+  --screen: var(--base);
+  --screen-raised: var(--surface);
+  --screen-ink: var(--ink);
+  --screen-muted: var(--ink-muted);
+  --screen-rule: var(--rule);
   --pass: #8fe6b8;
   --fail: #ffb3ab;
-  margin-top: 28px;
-  border: 1px solid var(--rule);
-  border-radius: 8px;
-  background: var(--screen);
+  margin-top: 40px;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
   color: var(--screen-ink);
-  overflow: hidden;
 }
 
 .stage--empty {
@@ -328,7 +322,7 @@
 }
 
 .moment {
-  padding: 28px 40px 32px;
+  padding: 20px 0 28px;
   animation: moment-in 240ms ease-out;
 }
 
@@ -348,61 +342,42 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 세 단계를 잇는 세로 선. 가운데(요구한 것) 점만 판단 색으로 채운다. */
+/* 세 칸: 상황, 판단, 바뀐 것. 판단 칸만 짙은 초록이다 */
 .step {
-  position: relative;
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: 8px 16px;
+  padding: 18px 16px;
+  border-top: 1px solid var(--rule);
+}
+
+.step > * {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.step > .step-label {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.step--asked {
+  --screen-muted: var(--on-deep-muted);
+  --screen-raised: var(--deep-raised);
+  --screen-rule: var(--deep-rule);
+  background: var(--deep);
+  color: var(--on-deep);
+}
+
+.step--changed > :nth-child(2) {
   margin-top: 0;
-  padding: 24px 0 0 32px;
-}
-
-.step::before {
-  content: '';
-  position: absolute;
-  left: 6px;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--screen-rule);
-}
-
-.step--saw::before {
-  top: 34px;
-}
-
-.step--changed::before {
-  bottom: auto;
-  height: 34px;
-}
-
-.step::after {
-  content: '';
-  position: absolute;
-  left: 1px;
-  top: 29px;
-  width: 8px;
-  height: 8px;
-  border: 2px solid var(--screen-muted);
-  border-radius: 50%;
-  background: var(--screen);
-}
-
-.step--asked::after {
-  left: -1px;
-  width: 12px;
-  height: 12px;
-  border-color: var(--type);
-  background: var(--type);
 }
 
 .step-label {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--screen-muted);
-}
-
-.step--first::before {
-  top: 34px;
 }
 
 .moment-stage {
@@ -438,7 +413,7 @@
 
 .saw {
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--screen-raised);
 }
 
@@ -469,35 +444,27 @@
 .asked-type {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 8px;
-  margin: 0 0 12px;
+  gap: 4px 14px;
+  margin: 0 0 8px;
+  font-size: 0.8125rem;
 }
 
 .asked-primary {
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--type);
-  color: var(--deep);
-  font-size: 0.875rem;
-  font-weight: 650;
+  color: var(--accent);
+  font-weight: 700;
 }
 
 .asked-secondary {
-  padding: 2px 10px;
-  border: 1px solid color-mix(in srgb, var(--type) 50%, transparent);
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  color: var(--type);
+  color: var(--on-deep-muted);
 }
 
 .asked-text {
   margin: 0;
-  font-size: clamp(1.25rem, 2.8vw, 1.75rem);
+  font-size: 1.1875rem;
   word-break: keep-all;
   font-weight: 600;
-  line-height: 1.5;
-  letter-spacing: -0.01em;
-  color: var(--screen-ink);
+  line-height: 1.65;
+  color: var(--on-deep);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   max-height: 14em;
@@ -522,7 +489,7 @@
 .asked-pasted p {
   margin: 8px 0 0;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--screen-raised);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -589,7 +556,7 @@
   gap: 6px 10px;
   margin: 20px 0 0;
   padding: 6px 12px;
-  border-radius: 6px;
+  border-radius: 2px;
   border: 1px solid var(--screen-rule);
   font-size: 0.9375rem;
 }
@@ -701,7 +668,7 @@
 .diff-code {
   margin: 12px 0 0;
   padding: 12px 0;
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--screen-raised);
   font-family: var(--mono);
   font-size: 0.8125rem;
@@ -790,7 +757,7 @@
   min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--screen-rule);
-  border-radius: 8px;
+  border-radius: 2px;
   background: transparent;
   color: var(--screen-ink);
   font: inherit;
@@ -835,7 +802,7 @@
 .shortcut-hint kbd {
   padding: 1px 6px;
   border: 1px solid var(--screen-rule);
-  border-radius: 4px;
+  border-radius: 2px;
   font-family: inherit;
   font-size: 0.75rem;
 }
@@ -1017,38 +984,9 @@
     padding: 24px 16px 48px;
   }
 
-  .metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .metric {
-    padding: 12px 0 12px 16px;
-  }
-
-  .metric:nth-child(odd) {
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  .metric:nth-child(n + 3) {
-    border-top: 1px solid var(--rule);
-  }
-
-  .metric-value {
-    font-size: 1.5rem;
-  }
-
   .arc {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
-  }
-
-  .moment {
-    padding: 20px;
-  }
-
-  .step {
-    padding-left: 24px;
   }
 
   .strip-cells:not(.strip-cells--dense) li {
@@ -1060,7 +998,7 @@
   }
 
   .controls {
-    padding: 12px 20px 16px;
+    padding: 12px 0 16px;
   }
 
   .control-row .control {
@@ -1136,4 +1074,34 @@
   color: var(--on-deep);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.diff-more {
+  margin-top: 10px;
+}
+
+.diff-more > summary {
+  min-height: 44px;
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+  line-height: 44px;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .metric,
+  .step {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .step {
+    padding: 16px 12px;
+  }
+
+  .step > *,
+  .step > .step-label {
+    grid-column: 1;
+    grid-row: auto;
+  }
 }
