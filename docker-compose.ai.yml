@@ -1,0 +1,21 @@
+# 무료 AI 요약. 이 컴퓨터에서 Ollama를 돌린다 (NVIDIA 그래픽카드 필요). 대화는 바깥으로 나가지 않는다.
+#   docker compose -f docker-compose.yml -f docker-compose.ai.yml up -d --build
+#   docker compose -f docker-compose.yml -f docker-compose.ai.yml exec ollama ollama pull gemma3:12b   (처음 한 번)
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama-models:/root/.ollama
+    # 포트를 열지 않는다: 백엔드만 접속한다
+    gpus: all
+
+  backend:
+    environment:
+      RUNFILM_AI_SUMMARY: "true"
+      RUNFILM_AI_PROVIDER: ollama
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma3:12b}
+
+volumes:
+  ollama-models:

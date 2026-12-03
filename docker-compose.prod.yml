@@ -36,6 +36,9 @@ services:
       RUNFILM_STORAGE_DIR: /data/uploads
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?PUBLIC_BASE_URL을 .env.prod에 설정하세요 (예 https://runfilm.example.com)}
       RUNFILM_UPLOAD_TOKEN: ${RUNFILM_UPLOAD_TOKEN:?RUNFILM_UPLOAD_TOKEN을 .env.prod에 설정하세요}
+      RUNFILM_AI_SUMMARY: ${RUNFILM_AI_SUMMARY:-false}
+      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
+      CLOUDFLARE_AI_TOKEN: ${CLOUDFLARE_AI_TOKEN:-}
       # 컨테이너 메모리 한도의 75%까지 힙으로 쓴다
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
     volumes:

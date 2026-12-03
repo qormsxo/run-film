@@ -153,6 +153,25 @@ class HighlightEngineTest {
     }
 
     @Test
+    void 요약을_더해도_원문은_남는다() {
+        HighlightNarrator narrator = (highlight, evidence) -> Narration.summary(null, "로그인 기능을 요구함");
+
+        Highlight first = HighlightEngine.ruleBased(NARRATION_ON, List.of(narrator)).build(timeline).highlights().getFirst();
+
+        assertThat(first.details().get("summary")).isEqualTo(Map.of("asked", "로그인 기능을 요구함"));
+        assertThat(first.details().get("asked")).isEqualTo(ruleReel().highlights().getFirst().details().get("asked"));
+    }
+
+    @Test
+    void 올린_사람이_동의하지_않으면_AI를_부르지_않는다() {
+        HighlightNarrator narrator = (highlight, evidence) -> {
+            throw new AssertionError("부르면 안 된다");
+        };
+
+        HighlightEngine.ruleBased(NARRATION_ON, List.of(narrator)).build(timeline, false);
+    }
+
+    @Test
     void narrator를_끄면_등록돼_있어도_호출하지_않는다() {
         List<String> called = new ArrayList<>();
         HighlightNarrator narrator = (highlight, evidence) -> {

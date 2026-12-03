@@ -2,6 +2,7 @@ package dev.runfilm.highlight;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -76,6 +77,11 @@ public class HighlightEngine {
 
     /** @param timeline {@link dev.runfilm.ingest.timeline.TimelineMerger}가 만든 시간순 타임라인 */
     public HighlightReel build(List<TimelineEvent> timeline) {
+        return build(timeline, true);
+    }
+
+    /** @param summarize 올린 사람이 AI 요약에 동의했나. false면 AI를 부르지 않는다. */
+    public HighlightReel build(List<TimelineEvent> timeline, boolean summarize) {
         DetectionContext context = new DetectionContext(timeline, properties, routeExtractor);
         List<TestRun> testRuns = TestRuns.from(context);
         List<UserTurn> turns = turnAnalyzer.analyze(timeline);
@@ -87,7 +93,7 @@ public class HighlightEngine {
         List<Highlight> candidates = JudgmentHighlights.candidates(turns, outcomes, timeline);
         List<Highlight> selected = selector.select(candidates, properties);
         boolean narrated = false;
-        if (narrator != null) {
+        if (narrator != null && summarize) {
             List<Highlight> rewritten = new ArrayList<>(selected.size());
             for (Highlight highlight : selected) {
                 Highlight result = narrate(highlight, context);
@@ -111,9 +117,18 @@ public class HighlightEngine {
             }
             String title = isBlank(narration.title()) ? highlight.title() : narration.title();
             String description = isBlank(narration.description()) ? highlight.description() : narration.description();
-            return highlight.withText(title, description);
+            Highlight result = title.equals(highlight.title()) && description.equals(highlight.description())
+                    ? highlight : highlight.withText(title, description);
+            Map<String, Object> summary = new LinkedHashMap<>();
+            if (!isBlank(narration.sawSummary())) {
+                summary.put("saw", narration.sawSummary());
+            }
+            if (!isBlank(narration.askedSummary())) {
+                summary.put("asked", narration.askedSummary());
+            }
+            return summary.isEmpty() ? result : result.withDetail("summary", summary);
         } catch (RuntimeException e) {
-            log.warn("하이라이트 문구 생성 실패, 규칙 기반 문구를 씁니다: {}", highlight.title(), e);
+            log.warn("하이라이트 문구 생성 실패, 원문을 그대로 씁니다: {}", e.getMessage());
             return highlight;
         }
     }

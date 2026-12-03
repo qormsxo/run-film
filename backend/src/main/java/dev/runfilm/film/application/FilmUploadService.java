@@ -76,7 +76,8 @@ public class FilmUploadService {
         for (int attempt = 0; attempt < 3 && filmId < 0; attempt++) {
             slug = EditTokens.newSlug();
             try {
-                filmId = films.insert(slug, command.title().strip(), blankToNull(command.description()), EditTokens.hash(token));
+                filmId = films.insert(slug, command.title().strip(), blankToNull(command.description()), EditTokens.hash(token),
+                        command.aiSummary());
             } catch (DuplicateKeyException e) {
                 // slug가 겹친 경우: 새 slug로 다시
             }

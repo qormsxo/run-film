@@ -148,7 +148,7 @@ public class AnalysisService {
         List<TimelineEvent> timeline = merger.merge(sessionEvents, commits);
 
         jobs.progress(jobId, "DETECTING_HIGHLIGHTS", 75);
-        HighlightReel reel = highlightEngine.build(timeline);
+        HighlightReel reel = highlightEngine.build(timeline, films.aiSummaryRequested(filmId));
 
         Map<String, Object> stats = new LinkedHashMap<>();
         stats.put("sessions", sessionIds.size());

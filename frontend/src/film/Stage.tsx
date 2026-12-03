@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Highlight, JudgmentLabel, Saw } from '../api/film'
 import { DiffPreview } from './DiffPreview'
 import { Scrubber } from './Scrubber'
@@ -59,7 +60,7 @@ export function Stage({ highlights, totalSeconds, player }: Props) {
           <time dateTime={current.occurredAt}>{when(current.occurredAt)}</time>
         </p>
 
-        <SawBlock saw={current.details.saw} />
+        <SawBlock saw={current.details.saw} summary={current.details.summary?.saw} />
         <AskedBlock highlight={current} />
         <ChangedBlock highlight={current} />
 
@@ -73,21 +74,29 @@ export function Stage({ highlights, totalSeconds, player }: Props) {
 }
 
 /** 1. 사용자가 이 메시지를 보내기 직전에 본 AI 출력 (맥락) */
-function SawBlock({ saw }: { saw: Saw[] }) {
+function SawBlock({ saw, summary }: { saw: Saw[]; summary?: string }) {
+  const original = (
+    <ul className="saw-list">
+      {saw.map((s, i) => (
+        <li key={i} className={`saw saw--${s.kind.toLowerCase()}`}>
+          <span className="saw-kind">{SAW_LABELS[s.kind]}</span>
+          <p className="saw-text">{s.text || s.summary}</p>
+        </li>
+      ))}
+    </ul>
+  )
   return (
     <section className="step step--saw" aria-label="AI가 내놓은 것">
       <h3 className="step-label">AI가 내놓은 것</h3>
       {saw.length === 0 ? (
         <p className="saw-empty">대화를 시작하는 메시지입니다.</p>
+      ) : summary ? (
+        <>
+          <p className="saw-summary">{summary}</p>
+          <Original>{original}</Original>
+        </>
       ) : (
-        <ul className="saw-list">
-          {saw.map((s, i) => (
-            <li key={i} className={`saw saw--${s.kind.toLowerCase()}`}>
-              <span className="saw-kind">{SAW_LABELS[s.kind]}</span>
-              <p className="saw-text">{s.text || s.summary}</p>
-            </li>
-          ))}
-        </ul>
+        original
       )}
     </section>
   )
@@ -95,7 +104,22 @@ function SawBlock({ saw }: { saw: Saw[] }) {
 
 /** 2. 사용자가 요구한 것: 필름의 주인공 */
 function AskedBlock({ highlight }: { highlight: Highlight }) {
-  const { asked, labels, primary } = highlight.details
+  const { asked, labels, primary, summary } = highlight.details
+  const original = (
+    <>
+      {asked.text ? (
+        <blockquote className={summary?.asked ? 'original-text' : 'asked-text'}>{asked.text}</blockquote>
+      ) : (
+        <p className="asked-text asked-text--empty">직접 쓴 글 없이 아래 글을 붙여 넣었습니다.</p>
+      )}
+      {asked.pasted && (
+        <details className="asked-pasted">
+          <summary>붙여 넣은 글 {asked.pastedLength.toLocaleString()}자</summary>
+          <p>{asked.pasted}</p>
+        </details>
+      )}
+    </>
+  )
   const others = labels.filter((l) => !(l.type === primary.type && l.subtype === primary.subtype))
   return (
     <section className="step step--asked" aria-label="요구한 것">
@@ -110,19 +134,26 @@ function AskedBlock({ highlight }: { highlight: Highlight }) {
           </span>
         ))}
       </p>
-      {asked.text ? (
-        <blockquote className="asked-text">{asked.text}</blockquote>
+      {summary?.asked ? (
+        <>
+          <p className="asked-text">{summary.asked}</p>
+          <Original>{original}</Original>
+        </>
       ) : (
-        <p className="asked-text asked-text--empty">직접 쓴 글 없이 아래 글을 붙여 넣었습니다.</p>
-      )}
-      {asked.pasted && (
-        <details className="asked-pasted">
-          <summary>붙여 넣은 글 {asked.pastedLength.toLocaleString()}자</summary>
-          <p>{asked.pasted}</p>
-        </details>
+        original
       )}
       <Evidence label={primary} />
     </section>
+  )
+}
+
+/** 요약이 맞는지 확인할 수 있게 원문을 접어 둔다 */
+function Original({ children }: { children: ReactNode }) {
+  return (
+    <details className="original">
+      <summary>AI가 요약함 · 원문 보기</summary>
+      {children}
+    </details>
   )
 }
 

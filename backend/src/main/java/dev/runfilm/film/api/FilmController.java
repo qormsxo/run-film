@@ -49,8 +49,10 @@ public class FilmController {
             @RequestParam(required = false) String description,
             @RequestPart(name = "sessionLogs", required = false) List<MultipartFile> sessionLogs,
             @RequestPart(name = "repoBundle", required = false) MultipartFile repoBundle,
-            @RequestParam(required = false) String repoPath) {
-        var created = uploadService.create(new CreateFilmCommand(title, description, sessionLogs, repoBundle, repoPath));
+            @RequestParam(required = false) String repoPath,
+            @RequestParam(defaultValue = "false") boolean aiSummary) {
+        var created = uploadService.create(new CreateFilmCommand(title, description, sessionLogs, repoBundle, repoPath,
+                aiSummary));
         jobRunner.submit(created.jobId());
 
         String statusUrl = FilmResponses.statusUrl(created.filmId(), created.jobId());

@@ -26,6 +26,9 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:-runfilm}
       RUNFILM_STORAGE_DIR: /data/uploads
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
+      RUNFILM_AI_SUMMARY: ${RUNFILM_AI_SUMMARY:-false}
+      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
+      CLOUDFLARE_AI_TOKEN: ${CLOUDFLARE_AI_TOKEN:-}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     volumes:

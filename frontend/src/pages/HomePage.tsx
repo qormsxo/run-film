@@ -54,6 +54,7 @@ export function HomePage() {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [token, setToken] = useState('')
+  const [aiSummary, setAiSummary] = useState(false)
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
   const [touched, setTouched] = useState(false)
 
@@ -106,7 +107,7 @@ export function HomePage() {
     setPhase({ kind: 'uploading', ratio: 0 })
     try {
       const created = await uploadFilm(
-        { title: title.trim(), description: description.trim(), sessionLogs: logs, repoBundle: bundle, uploadToken: token.trim() },
+        { title: title.trim(), description: description.trim(), sessionLogs: logs, repoBundle: bundle, uploadToken: token.trim(), aiSummary },
         (ratio) => setPhase({ kind: 'uploading', ratio }),
       )
       setPhase({ kind: 'analyzing', created, job: null })
@@ -120,6 +121,7 @@ export function HomePage() {
     setBundle(null)
     setTitle('')
     setDescription('')
+    setAiSummary(false)
     setTouched(false)
     setPhase({ kind: 'idle' })
   }
@@ -132,7 +134,7 @@ export function HomePage() {
       <p className="upload-lead">
         AI 코딩 세션 로그를 올리면 당신이 AI에게 무엇을 요청했고, 무엇을 고치라고 했고, 무엇을 검증했는지 골라
         보여 줍니다. 한 순간마다 <strong>AI가 내놓은 것 → 당신이 요구한 것 → 그 뒤에 바뀐 코드와 테스트</strong>{' '}
-        순서입니다. 필름은 AI가 쓰는 게 아니라 올린 파일을 규칙으로 분석해서 만듭니다.
+        순서입니다. 판단을 고르고 세는 일은 정해진 규칙이 합니다.
       </p>
       <ExampleMoment />
       </header>
@@ -214,6 +216,24 @@ export function HomePage() {
                 help="이 서버는 토큰을 아는 사람만 필름을 만들 수 있습니다." />
             )}
           </fieldset>
+
+          {options.aiProvider && (
+            <fieldset className="field" disabled={busy}>
+              <legend>
+                5. AI 요약 <span className="optional">선택</span>
+              </legend>
+              <label className="check">
+                <input type="checkbox" checked={aiSummary} onChange={(e) => setAiSummary(e.target.checked)} />
+                <span>긴 대화를 AI로 요약하기</span>
+              </label>
+              <p className="hint">
+                {options.aiProvider === 'cloudflare'
+                  ? '켜면 필름에 뽑힌 대화를 Cloudflare AI로 보냅니다. 비밀번호 같은 값은 먼저 가리지만 다 가리지 못할 수 있습니다.'
+                  : '켜면 이 서버 안에서 도는 AI가 요약합니다. 대화를 다른 회사로 보내지 않습니다.'}{' '}
+                요약하지 못한 부분은 원문이 나오고, 요약한 부분도 원문을 펼쳐 볼 수 있습니다.
+              </p>
+            </fieldset>
+          )}
 
           <div className="submit-row">
             <button type="submit" className="submit" disabled={busy}>

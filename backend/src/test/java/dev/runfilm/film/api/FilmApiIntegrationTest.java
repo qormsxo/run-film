@@ -423,7 +423,7 @@ class FilmApiIntegrationTest {
 
         long createWithoutSubmitting(String title) throws IOException {
             var command = new CreateFilmCommand(title, null,
-                    List.of(sessionLog("a.jsonl", fixture("session-basic.jsonl"))), null, null);
+                    List.of(sessionLog("a.jsonl", fixture("session-basic.jsonl"))), null, null, false);
             return uploadService.create(command).jobId();
         }
 

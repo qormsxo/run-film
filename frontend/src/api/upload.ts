@@ -5,6 +5,8 @@ export type UploadOptions = {
   maxTotalMb: number
   maxBundleMb: number
   formats: string[]
+  /** AI 요약을 맡는 곳. 꺼져 있으면 없다 */
+  aiProvider?: string | null
 }
 
 export type CreatedFilm = {
@@ -42,6 +44,7 @@ export type UploadInput = {
   sessionLogs: File[]
   repoBundle: File | null
   uploadToken: string
+  aiSummary: boolean
 }
 
 /**
@@ -52,6 +55,7 @@ export function uploadFilm(input: UploadInput, onProgress: (ratio: number) => vo
   const form = new FormData()
   form.append('title', input.title)
   if (input.description) form.append('description', input.description)
+  if (input.aiSummary) form.append('aiSummary', 'true')
   for (const file of input.sessionLogs) form.append('sessionLogs', file)
   if (input.repoBundle) form.append('repoBundle', input.repoBundle)
 

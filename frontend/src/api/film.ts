@@ -73,6 +73,8 @@ export type JudgmentDetails = {
   saw: Saw[]
   asked: Asked
   changed: Changed
+  /** AI 요약. 요약을 껐거나 실패한 부분은 없다 */
+  summary?: { saw?: string; asked?: string }
   testBadge?: TestBadge
 }
 

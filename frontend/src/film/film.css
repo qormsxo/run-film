@@ -1041,3 +1041,49 @@
     animation: none;
   }
 }
+
+/* ---- AI 요약과 원문 ---- */
+
+.saw-summary {
+  margin: 0;
+  line-height: 1.6;
+  color: #c9c6bf;
+  word-break: keep-all;
+}
+
+.original {
+  margin-top: 10px;
+}
+
+.original > summary {
+  width: fit-content;
+  padding: 4px 0;
+  font-size: 0.8125rem;
+  color: var(--screen-muted);
+  cursor: pointer;
+}
+
+.original > summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.original[open] > summary {
+  margin-bottom: 6px;
+}
+
+.original .saw-text {
+  display: block;
+  max-height: 14em;
+  overflow-y: auto;
+}
+
+.original-text {
+  margin: 0;
+  max-height: 14em;
+  overflow-y: auto;
+  line-height: 1.6;
+  color: #c9c6bf;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

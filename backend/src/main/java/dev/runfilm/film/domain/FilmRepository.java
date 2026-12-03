@@ -23,18 +23,25 @@ public class FilmRepository {
     }
 
     /** @throws org.springframework.dao.DuplicateKeyException slug가 겹치면 */
-    public long insert(String slug, String title, String description, String editTokenHash) {
+    public long insert(String slug, String title, String description, String editTokenHash,
+                       boolean aiSummary) {
         KeyHolder keys = new GeneratedKeyHolder();
         jdbc.sql("""
-                        INSERT INTO film (slug, title, description, edit_token_hash, status)
-                        VALUES (:slug, :title, :description, :hash, 'ANALYZING')
+                        INSERT INTO film (slug, title, description, edit_token_hash, ai_summary, status)
+                        VALUES (:slug, :title, :description, :hash, :aiSummary, 'ANALYZING')
                         """)
                 .param("slug", slug)
                 .param("title", title)
                 .param("description", description)
                 .param("hash", editTokenHash)
+                .param("aiSummary", aiSummary)
                 .update(keys, "id");
         return keys.getKeyAs(Long.class);
+    }
+
+    /** 올린 사람이 AI 요약에 동의했나 */
+    public boolean aiSummaryRequested(long id) {
+        return jdbc.sql("SELECT ai_summary FROM film WHERE id = :id").param("id", id).query(Boolean.class).single();
     }
 
     public Optional<Film> findById(long id) {
