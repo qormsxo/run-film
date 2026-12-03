@@ -1,6 +1,8 @@
 # API
 
 모든 요청은 같은 도메인의 `/api` 아래로 갑니다 (nginx가 백엔드로 넘김). 오류는 RFC 9457 `application/problem+json`입니다.
+업로드의 `lang`(`ko` 기본, `en`)은 AI가 쓰는 문장의 언어입니다.
+
 공개 서버에서는 업로드에 `X-Upload-Token` 헤더가 필요합니다 (`RUNFILM_UPLOAD_TOKEN`).
 
 

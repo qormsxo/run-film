@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
+import dev.runfilm.common.Lang;
 import dev.runfilm.highlight.Highlight;
 import dev.runfilm.highlight.HighlightKind;
 import dev.runfilm.judgment.UserTurn;
@@ -76,5 +77,16 @@ class StoryTellerTest {
 
         assertThat(retrying.tell(turns, Map.of(), candidates).offTopic()).containsExactly(5);
         assertThat(plans.get()).isEqualTo(2);
+    }
+
+    @Test
+    void 영어_문장은_개발자가_한_말로_시작해야_하고_지어낸_코드_이름이_있으면_버린다() {
+        String answer = "{\"situation\":\"The AI suggested adding a cache\",\"decision\":\"%s\"}";
+
+        assertThat(teller.parseItem(1, answer.formatted("Asked to fix the N+1 query first"), "N+1 쿼리부터 고쳐", Lang.EN)
+                .decision()).isEqualTo("Asked to fix the N+1 query first");
+        assertThat(teller.parseItem(1, answer.formatted("Implemented the cache"), "캐시 넣어", Lang.EN)).isNull();
+        assertThat(teller.parseItem(1, answer.formatted("Asked to use QueryDSL"), "쿼리 고쳐", Lang.EN)).isNull();
+        assertThat(teller.parseItem(1, answer.formatted("캐시를 넣으라고 함"), "캐시 넣어", Lang.EN)).isNull();
     }
 }

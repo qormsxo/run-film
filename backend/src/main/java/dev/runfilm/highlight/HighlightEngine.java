@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import dev.runfilm.common.Lang;
 import dev.runfilm.highlight.detector.DetectionContext;
 import dev.runfilm.highlight.detector.TestRuns;
 import dev.runfilm.highlight.detector.TestRuns.TestRun;
@@ -89,6 +90,11 @@ public class HighlightEngine {
 
     /** @param summarize 올린 사람이 AI 요약에 동의했나. false면 AI를 부르지 않는다. */
     public HighlightReel build(List<TimelineEvent> timeline, boolean summarize) {
+        return build(timeline, summarize, Lang.KO);
+    }
+
+    /** @param lang AI가 쓸 문장의 언어 */
+    public HighlightReel build(List<TimelineEvent> timeline, boolean summarize, Lang lang) {
         DetectionContext context = new DetectionContext(timeline, properties, routeExtractor);
         List<TestRun> testRuns = TestRuns.from(context);
         List<UserTurn> turns = turnAnalyzer.analyze(timeline);
@@ -102,7 +108,7 @@ public class HighlightEngine {
         boolean useAi = summarize;
         if (storyTeller != null && summarize) {
             try {
-                Story story = storyTeller.tell(turns, outcomes, candidates);
+                Story story = storyTeller.tell(turns, outcomes, candidates, lang);
                 if (story != null) {
                     List<Highlight> told = storyHighlights(story, candidates);
                     JudgmentSummary summary = JudgmentSummary.of(turns, outcomes, commits, testRuns, story.offTopic());
@@ -117,7 +123,8 @@ public class HighlightEngine {
 
         List<Highlight> selected = selector.select(candidates, properties);
         boolean narrated = false;
-        if (narrator != null && useAi) {
+        // 하나씩 요약하는 narrator는 한국어만 쓴다. 영어 필름에서 이야기를 못 만들면 원문을 보여 준다
+        if (narrator != null && useAi && lang == Lang.KO) {
             List<Highlight> rewritten = new ArrayList<>(selected.size());
             for (Highlight highlight : selected) {
                 Highlight result = narrate(highlight, context);

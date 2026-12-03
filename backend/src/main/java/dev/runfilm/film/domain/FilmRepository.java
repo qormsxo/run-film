@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.util.Optional;
 
+import dev.runfilm.common.Lang;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
@@ -24,17 +25,18 @@ public class FilmRepository {
 
     /** @throws org.springframework.dao.DuplicateKeyException slug가 겹치면 */
     public long insert(String slug, String title, String description, String editTokenHash,
-                       boolean aiSummary) {
+                       boolean aiSummary, Lang lang) {
         KeyHolder keys = new GeneratedKeyHolder();
         jdbc.sql("""
-                        INSERT INTO film (slug, title, description, edit_token_hash, ai_summary, status)
-                        VALUES (:slug, :title, :description, :hash, :aiSummary, 'ANALYZING')
+                        INSERT INTO film (slug, title, description, edit_token_hash, ai_summary, lang, status)
+                        VALUES (:slug, :title, :description, :hash, :aiSummary, :lang, 'ANALYZING')
                         """)
                 .param("slug", slug)
                 .param("title", title)
                 .param("description", description)
                 .param("hash", editTokenHash)
                 .param("aiSummary", aiSummary)
+                .param("lang", lang.code())
                 .update(keys, "id");
         return keys.getKeyAs(Long.class);
     }
@@ -42,6 +44,10 @@ public class FilmRepository {
     /** 올린 사람이 AI 요약에 동의했나 */
     public boolean aiSummaryRequested(long id) {
         return jdbc.sql("SELECT ai_summary FROM film WHERE id = :id").param("id", id).query(Boolean.class).single();
+    }
+
+    public Lang language(long id) {
+        return Lang.from(jdbc.sql("SELECT lang FROM film WHERE id = :id").param("id", id).query(String.class).single());
     }
 
     public Optional<Film> findById(long id) {

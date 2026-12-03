@@ -3,6 +3,7 @@ package dev.runfilm.film.api;
 import java.net.URI;
 import java.util.List;
 
+import dev.runfilm.common.Lang;
 import dev.runfilm.analysis.AnalysisJobRunner;
 import dev.runfilm.film.application.CreateFilmCommand;
 import dev.runfilm.film.application.FilmQueryService;
@@ -50,9 +51,10 @@ public class FilmController {
             @RequestPart(name = "sessionLogs", required = false) List<MultipartFile> sessionLogs,
             @RequestPart(name = "repoBundle", required = false) MultipartFile repoBundle,
             @RequestParam(required = false) String repoPath,
-            @RequestParam(defaultValue = "false") boolean aiSummary) {
+            @RequestParam(defaultValue = "false") boolean aiSummary,
+            @RequestParam(defaultValue = "ko") String lang) {
         var created = uploadService.create(new CreateFilmCommand(title, description, sessionLogs, repoBundle, repoPath,
-                aiSummary));
+                aiSummary, Lang.from(lang)));
         jobRunner.submit(created.jobId());
 
         String statusUrl = FilmResponses.statusUrl(created.filmId(), created.jobId());
