@@ -44,17 +44,11 @@ runfilm:
     max-per-kind: 4               # 한 종류가 1차 선정에서 차지할 수 있는 최대 수
     # true면 올린 사람이 동의한 필름을 AI로 요약한다. 실패하면 원문을 그대로 보여 준다.
     llm-narration: ${RUNFILM_AI_SUMMARY:false}
-    llm-provider: ${RUNFILM_AI_PROVIDER:cloudflare}   # cloudflare 또는 ollama(내 컴퓨터)
 
   cloudflare:
     account-id: ${CLOUDFLARE_ACCOUNT_ID:}
     api-token: ${CLOUDFLARE_AI_TOKEN:}   # Workers AI 권한만 가진 토큰
     model: ${CLOUDFLARE_AI_MODEL:}
-
-  ollama:
-    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
-    model: ${OLLAMA_MODEL:gemma3:12b}
-    timeout: 4m                   # 판단 하나당. 첫 요청은 모델을 메모리에 올리느라 오래 걸린다
 
   judgment:
     # true면 LlmTurnClassifier 구현 빈이 있을 때 사용자 턴 분류를 LLM으로 다시 판정한다. 빈이 없으면 규칙 분류만 쓴다.

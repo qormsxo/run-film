@@ -273,15 +273,10 @@ export function HomePage() {
                 <span>{t('AI로 대화를 단계별로 요약하기', 'Summarize the conversation into stages with AI')}</span>
               </label>
               <p className="hint">
-                {options.aiProvider === 'cloudflare'
-                  ? t(
-                      '켜면 필름에 뽑힌 대화를 Cloudflare AI로 보냅니다. 비밀번호 같은 값은 먼저 가리지만 다 가리지 못할 수 있습니다.',
-                      'When on, the selected messages are sent to Cloudflare AI. Passwords and similar values are masked first, but some may slip through.',
-                    )
-                  : t(
-                      '켜면 이 서버 안에서 도는 AI가 요약합니다. 대화를 다른 회사로 보내지 않습니다.',
-                      'When on, an AI running on this server writes the summary. Nothing is sent to another company.',
-                    )}{' '}
+                {t(
+                  '켜면 필름에 뽑힌 대화를 Cloudflare AI로 보냅니다. 비밀번호 같은 값은 먼저 가리지만 다 가리지 못할 수 있습니다.',
+                  'When on, the selected messages are sent to Cloudflare AI. Passwords and similar values are masked first, but some may slip through.',
+                )}{' '}
                 {t(
                   '프로젝트와 상관없는 말은 빼고 중요한 판단만 남기며, 대화 원문은 보여 주지 않습니다. 켜지 않거나 AI가 실패하면 대화 원문이 나옵니다.',
                   'Unrelated chatter is dropped, only key judgments remain and the raw conversation is hidden. If it is off, or the AI fails, the raw conversation is shown.',

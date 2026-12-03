@@ -236,7 +236,6 @@ run-film/
 │  ├─ DEPLOY.md             Cloudflare 배포 순서
 │  └─ log-formats.md        Claude Code · Cursor · Codex 로그 형식
 ├─ docker-compose.yml       로컬 실행
-├─ docker-compose.ai.yml    (선택) 내 컴퓨터의 Ollama로 요약
 ├─ docker-compose.prod.yml  배포 (Cloudflare Tunnel 포함)
 ├─ .env.example
 └─ .env.prod.example

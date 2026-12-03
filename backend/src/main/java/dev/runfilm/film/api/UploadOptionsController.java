@@ -20,8 +20,7 @@ public class UploadOptionsController {
 
     public UploadOptionsController(UploadProperties uploads, GitIngestProperties git,
                                    @Value("${runfilm.upload.required-token:}") String requiredToken,
-                                   @Value("${runfilm.highlight.llm-narration:false}") boolean aiSummary,
-                                   @Value("${runfilm.highlight.llm-provider:cloudflare}") String aiProvider) {
+                                   @Value("${runfilm.highlight.llm-narration:false}") boolean aiSummary) {
         this.options = new UploadOptions(
                 requiredToken != null && !requiredToken.isBlank(),
                 uploads.maxSessionFiles(),
@@ -29,13 +28,13 @@ public class UploadOptionsController {
                 uploads.maxTotalSize().toMegabytes(),
                 git.maxBundleBytes() / MB,
                 Arrays.stream(SessionLogFormat.values()).map(SessionLogFormat::name).toList(),
-                aiSummary ? aiProvider : null);
+                aiSummary ? "cloudflare" : null);
     }
 
     /**
      * @param tokenRequired 올릴 때 X-Upload-Token 헤더가 필요한가
      * @param formats       읽을 수 있는 세션 로그 형식 (파일 내용으로 자동 판별)
-     * @param aiProvider    AI 요약을 맡는 곳 (cloudflare, ollama). 꺼져 있으면 null
+     * @param aiProvider    AI 요약을 맡는 곳 (cloudflare). 꺼져 있으면 null
      */
     public record UploadOptions(boolean tokenRequired, int maxSessionFiles, long maxSessionLogMb, long maxTotalMb,
                                 long maxBundleMb, List<String> formats, String aiProvider) {
