@@ -41,6 +41,11 @@ export function correctionKindLabel(kind: string): string {
   return SUBTYPE_LABELS[`CORRECTION/${kind}`] ?? kind
 }
 
+/** 판단 종류의 색을 정하는 CSS 클래스 */
+export function typeClass(type: JudgmentType): string {
+  return `t-${type.toLowerCase()}`
+}
+
 export function percent(ratio: number): string {
   return `${Math.round(ratio * 100)}%`
 }

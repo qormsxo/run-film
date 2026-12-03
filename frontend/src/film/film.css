@@ -1,20 +1,20 @@
 /*
  * Run Film 필름 화면
  *
- * 방향: 밝은 종이 위에 어두운 "스크린" 하나. 코드와 로그는 어두운 바탕에서 읽기 편하다.
- * 색: 중립 2개(종이, 스크린) + 강조 1개(호박색, 재생 진행과 재생 버튼에만).
- *     초록/빨강은 테스트 통과·실패와 diff 추가·삭제라는 실제 상태에만 쓴다.
- * 위계: 사용자가 요구한 글이 가장 크고 밝다. AI 출력(본 것)은 작고 흐리게, 결과(바뀐 것)는 근거로 아래에.
- * 움직임: 진행 막대만 시간에 따라 찬다 (남은 시간을 알려 주는 기능). 판단이 바뀔 때 짧은 페이드 하나.
+ * 방향: 불 꺼진 상영관. 화면 전체가 어둡고, 사용자가 쓴 글이 가장 크고 밝다.
+ * 색: 바탕은 중립. 색은 판단 종류 다섯 가지(--type)에만 쓰고 필름 칸·진행 막대·이름표에서 같은 뜻을 갖는다.
+ *     호박색 채움은 재생 버튼 하나. 초록/빨강은 테스트 결과와 diff의 추가·삭제에만 쓴다.
+ * 구성: 판단 하나는 AI가 내놓은 것 → 요구한 것 → 바뀐 것을 세로 선 하나로 잇는다.
+ * 움직임: 진행 막대와, 판단이 바뀔 때의 짧은 페이드.
  */
 
 .film {
-  --paper: #f6f5f2;
-  --ink: #1d1c1a;
-  --ink-muted: #5f5b55;
-  --rule: #dedbd4;
-  --screen: #17181b;
-  --screen-raised: #202227;
+  --paper: #101114;
+  --ink: #f3f0ea;
+  --ink-muted: #a8a49d;
+  --rule: #2b2d33;
+  --screen: #191b20;
+  --screen-raised: #23262c;
   --screen-ink: #eceae6;
   --screen-muted: #a8a49d;
   --screen-rule: #33363d;
@@ -27,14 +27,15 @@
   --del-ink: #ffaaa5;
   --mono: ui-monospace, 'SFMono-Regular', 'D2Coding', Consolas, 'Liberation Mono', monospace;
 
-  max-width: 960px;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: 40px 24px 64px;
+  padding: 56px 24px 80px;
   color: var(--ink);
 }
 
 :root:has(.film) {
-  background: #f6f5f2;
+  background: #101114;
+  color-scheme: dark;
 }
 
 /* ---- 요약 ---- */
@@ -65,15 +66,118 @@
   color: var(--ink-muted);
 }
 
+.t-request { --type: #b9b4ab; }
+.t-correction { --type: #f0b04f; }
+.t-verification { --type: #5cc8a8; }
+.t-decision { --type: #e59ac6; }
+.t-direction_change { --type: #8fb4f5; }
+.t-approval { --type: #8d8981; }
+
 .headline {
-  margin: 24px 0 0;
+  margin: 36px 0 0;
   max-width: 62ch;
-  font-size: 1.125rem;
+  color: var(--ink-muted);
+  font-size: 1.0625rem;
   line-height: 1.6;
 }
 
-.headline strong {
+.headline-figure {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--ink);
+  font-size: clamp(2rem, 6vw, 3.5rem);
   font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.headline strong {
+  color: var(--accent);
+}
+
+/* ---- 필름 칸 ---- */
+
+.strip {
+  margin-top: 40px;
+}
+
+.strip-cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.strip-cells li {
+  flex: 1 1 24px;
+  max-width: 64px;
+}
+
+.strip-cell {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--type) 45%, transparent);
+  border-radius: 4px;
+  background: none;
+}
+
+.strip-cell--on {
+  background: var(--type);
+  border-color: var(--type);
+  cursor: pointer;
+}
+
+.strip-cell--on:hover {
+  filter: brightness(1.12);
+}
+
+.strip-cell[aria-current='true'] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.strip-cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.strip-cells--dense li {
+  flex: 0 0 10px;
+}
+
+.strip-cells--dense .strip-cell {
+  height: 18px;
+  border-radius: 2px;
+}
+
+.strip-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.strip-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.strip-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--type);
 }
 
 .metrics {
@@ -203,8 +307,9 @@
 /* ---- 스크린 ---- */
 
 .stage {
-  margin-top: 32px;
-  border-radius: 12px;
+  margin-top: 28px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
   background: var(--screen);
   color: var(--screen-ink);
   overflow: hidden;
@@ -216,7 +321,7 @@
 }
 
 .moment {
-  padding: 24px 32px;
+  padding: 28px 40px 32px;
   animation: moment-in 240ms ease-out;
 }
 
@@ -236,8 +341,50 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 세 단계를 잇는 세로 선. 가운데(요구한 것) 점만 판단 색으로 채운다. */
 .step {
-  margin-top: 20px;
+  position: relative;
+  margin-top: 0;
+  padding: 24px 0 0 32px;
+}
+
+.step::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--screen-rule);
+}
+
+.step--saw::before {
+  top: 34px;
+}
+
+.step--changed::before {
+  bottom: auto;
+  height: 34px;
+}
+
+.step::after {
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: 29px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--screen-muted);
+  border-radius: 50%;
+  background: var(--screen);
+}
+
+.step--asked::after {
+  left: -1px;
+  width: 12px;
+  height: 12px;
+  border-color: var(--type);
+  background: var(--type);
 }
 
 .step-label {
@@ -292,12 +439,6 @@
 }
 
 /* 2. 요구한 것: 주인공 */
-.step--asked {
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid var(--screen-rule);
-}
-
 .asked-type {
   display: flex;
   flex-wrap: wrap;
@@ -308,24 +449,27 @@
 .asked-primary {
   padding: 2px 10px;
   border-radius: 999px;
-  background: var(--screen-ink);
-  color: var(--screen);
+  background: var(--type);
+  color: #15161a;
   font-size: 0.875rem;
   font-weight: 650;
 }
 
 .asked-secondary {
   padding: 2px 10px;
-  border: 1px solid var(--screen-rule);
+  border: 1px solid color-mix(in srgb, var(--type) 50%, transparent);
   border-radius: 999px;
   font-size: 0.8125rem;
-  color: var(--screen-muted);
+  color: var(--type);
 }
 
 .asked-text {
   margin: 0;
-  font-size: clamp(1.125rem, 2.4vw, 1.375rem);
-  line-height: 1.6;
+  font-size: clamp(1.25rem, 2.8vw, 1.75rem);
+  word-break: keep-all;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
   color: var(--screen-ink);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -374,12 +518,6 @@
 }
 
 /* 3. 그 뒤에 바뀐 것: 근거 */
-.step--changed {
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid var(--screen-rule);
-}
-
 .changed-reply {
   margin: 0;
   font-size: 0.9375rem;
@@ -465,27 +603,6 @@
 .test-badge--none {
   color: var(--screen-muted);
   font-size: 0.875rem;
-}
-
-/* 종이 바탕(요약) 위의 배지: 밝은 바탕에서도 대비가 나오는 진한 초록·빨강 */
-.test-badge--light {
-  margin-top: 10px;
-  border-color: var(--rule);
-}
-
-.test-badge--light.test-badge--pass .test-badge-mark,
-.test-badge--light.test-badge--pass .test-badge-text {
-  color: #1a7f37;
-}
-
-.test-badge--light.test-badge--fail .test-badge-mark,
-.test-badge--light.test-badge--fail .test-badge-text {
-  color: #b3261e;
-}
-
-.test-badge--light .test-badge-command,
-.test-badge--light.test-badge--none {
-  color: var(--ink-muted);
 }
 
 /* ---- diff ---- */
@@ -621,7 +738,7 @@
 .scrubber-fill {
   display: block;
   height: 100%;
-  background: var(--accent);
+  background: var(--type);
   transform-origin: left center;
 }
 
@@ -745,15 +862,14 @@
 
 .flow-row--highlight .flow-kind {
   font-weight: 650;
-  color: var(--ink);
 }
 
 .flow-row--highlight:hover {
-  background: #efede8;
+  background: #191b20;
 }
 
 .flow-row--highlight[aria-current='true'] {
-  background: #ebe8e1;
+  background: #23262c;
 }
 
 .flow-row--highlight:focus-visible {
@@ -780,6 +896,7 @@
 
 .flow-kind {
   font-size: 0.8125rem;
+  color: var(--type);
 }
 
 .flow-text {
@@ -878,6 +995,18 @@
 
   .moment {
     padding: 20px;
+  }
+
+  .step {
+    padding-left: 24px;
+  }
+
+  .strip-cells:not(.strip-cells--dense) li {
+    flex: 0 0 28px;
+  }
+
+  .strip-cell {
+    height: 32px;
   }
 
   .controls {

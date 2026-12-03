@@ -1,4 +1,5 @@
 import type { Highlight } from '../api/film'
+import { typeClass } from './format'
 
 type Props = {
   highlights: Highlight[]
@@ -17,7 +18,7 @@ export function Scrubber({ highlights, index, elapsed, onJump }: Props) {
           <li key={`${h.offsetSeconds}-${i}`} style={{ flexGrow: h.durationSeconds }}>
             <button
               type="button"
-              className="scrubber-segment"
+              className={`scrubber-segment ${typeClass(h.kind)}`}
               aria-label={`판단 ${i + 1}: ${h.title}`}
               aria-current={i === index ? 'step' : undefined}
               onClick={() => onJump(i)}

@@ -1,6 +1,6 @@
 /*
- * 업로드 화면. 필름 화면과 같은 종이 바탕·잉크 색을 쓴다.
- * 강조색(호박색)은 "필름 만들기" 버튼과 진행 막대에만 쓴다.
+ * 업로드 화면. 왼쪽은 필름 화면과 같은 어두운 소개, 오른쪽은 밝은 입력칸.
+ * 호박색은 "필름 만들기" 버튼·진행 막대와 예시의 "요구한 것"에만 쓴다.
  */
 
 .upload {
@@ -15,10 +15,78 @@
   --ok: #1a7f37;
   --mono: ui-monospace, 'SFMono-Regular', 'D2Coding', Consolas, 'Liberation Mono', monospace;
 
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 48px 24px 64px;
+  display: grid;
+  grid-template-columns: minmax(320px, 5fr) minmax(0, 7fr);
+  min-height: 100vh;
   color: var(--ink);
+}
+
+.intro {
+  position: sticky;
+  top: 0;
+  box-sizing: border-box;
+  height: 100vh;
+  padding: 48px 40px;
+  overflow-y: auto;
+  background: #101114;
+  color-scheme: dark;
+  scrollbar-width: thin;
+  color: #f3f0ea;
+}
+
+.upload-main {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  padding: 24px 56px 64px;
+}
+
+.example {
+  margin: 28px 0 0;
+}
+
+.example figcaption {
+  font-size: 0.875rem;
+  color: #a8a49d;
+}
+
+.example ol {
+  margin: 14px 0 0;
+  padding: 20px 24px;
+  border: 1px solid #2b2d33;
+  border-radius: 14px;
+  background: #191b20;
+  list-style: none;
+}
+
+.example li {
+  color: #c9c6bf;
+}
+
+.example li + li {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #2b2d33;
+}
+
+.example-step {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 0.8125rem;
+  color: #a8a49d;
+}
+
+.example .example-asked {
+  color: #f3f0ea;
+  font-size: 1.25rem;
+  word-break: keep-all;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.example-asked .example-step {
+  color: #e8a33d;
+  font-weight: 400;
 }
 
 :root:has(.upload) {
@@ -26,42 +94,44 @@
 }
 
 .upload .wordmark {
-  margin: 0 0 16px;
+  margin: 0 0 28px;
   font-size: 0.875rem;
-  color: var(--ink-muted);
+  color: #a8a49d;
 }
 
 .upload h1 {
   margin: 0;
-  font-size: clamp(1.75rem, 4vw, 2.375rem);
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
 }
 
 .upload-lead {
   margin: 14px 0 0;
   max-width: 62ch;
-  font-size: 1.0625rem;
-  line-height: 1.65;
-  color: var(--ink-muted);
+  font-size: 1rem;
+  line-height: 1.7;
+  color: #a8a49d;
+  word-break: keep-all;
 }
 
 .upload-lead strong {
-  color: var(--ink);
+  color: #f3f0ea;
   font-weight: 600;
 }
 
 /* ---- 폼 ---- */
 
 .upload-form {
-  margin-top: 36px;
+  margin: 0;
 }
 
 .field {
   margin: 0;
-  padding: 24px 0;
+  padding: 32px 0;
   border: 0;
-  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
   min-width: 0;
 }
 
@@ -376,8 +446,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 16px;
-  padding-top: 24px;
-  border-top: 1px solid var(--rule);
+  padding-top: 32px;
 }
 
 .submit {
@@ -477,7 +546,7 @@
 }
 
 .server-status {
-  margin: 40px 0 0;
+  margin: 28px 0 0;
   font-size: 0.8125rem;
 }
 
@@ -489,9 +558,27 @@
   color: var(--error);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 960px) {
   .upload {
-    padding: 28px 16px 48px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .intro {
+    position: static;
+    height: auto;
+    padding: 40px 32px;
+  }
+
+  .upload-main {
+    margin: 0 auto;
+    padding: 8px 32px 56px;
+  }
+}
+
+@media (max-width: 640px) {
+  .intro,
+  .upload-main {
+    padding: 28px 16px 40px;
   }
 
   .guide-paths div {

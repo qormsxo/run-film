@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { fetchFilm, FilmNotFoundError, type PublicFilm } from '../api/film'
 import { FilmSummary } from '../film/FilmSummary'
+import { FilmStrip } from '../film/FilmStrip'
 import { FlowList } from '../film/FlowList'
 import { Stage } from '../film/Stage'
 import { usePlayer } from '../film/usePlayer'
@@ -135,6 +136,7 @@ function ReadyFilm({ film }: { film: PublicFilm }) {
         </section>
       ) : (
         <>
+          <FilmStrip turns={film.turns ?? []} highlights={film.highlights} index={player.index} onSelect={goTo} />
           <Stage highlights={film.highlights} totalSeconds={film.totalSeconds} player={player} />
           <p className="visually-hidden" aria-live="polite">
             판단 {player.index + 1} / {film.highlights.length}: {current.title}

@@ -30,8 +30,10 @@ export function FilmSummary({ film }: { film: PublicFilm }) {
       {j && j.requests > 0 && (
         <>
           <p className="headline">
-            요청 <strong>{j.requests}번</strong> 중 <strong>{j.judgments}번</strong>은 AI 결과를 그대로 받지 않고
-            고치게 하거나, 검증을 요구하거나, 거절하거나, 방향을 바꿨습니다.
+            <span className="headline-figure">
+              요청 {j.requests}번 중 <strong>{j.judgments}번</strong>
+            </span>
+            AI 결과를 그대로 받지 않고 고치게 하거나, 검증을 요구하거나, 거절하거나, 방향을 바꿨습니다.
           </p>
           <dl className="metrics">
             {metrics(j).map((m) => (
@@ -107,7 +109,7 @@ function FirstAndLast({ stats }: { stats: JudgmentStats }) {
             </li>
           )}
         </ul>
-        <TestResultBadge badge={final.lastTest ?? undefined} emptyText="테스트 실행 기록 없음" light />
+        <TestResultBadge badge={final.lastTest ?? undefined} emptyText="테스트 실행 기록 없음" />
       </div>
     </section>
   )

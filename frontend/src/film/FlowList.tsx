@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Highlight, Turn } from '../api/film'
-import { labelText, when } from './format'
+import { labelText, typeClass, when } from './format'
 
 type Props = {
   turns: Turn[]
@@ -35,7 +35,7 @@ export function FlowList({ turns, highlights, index, onSelect }: Props) {
                 {when(t.occurredAt)}
               </time>
               <span className="flow-body">
-                <span className="flow-kind">
+                <span className={`flow-kind ${t.approval ? 't-approval' : typeClass(t.primaryType)}`}>
                   {t.approval ? '동의' : labelText({ type: t.primaryType, subtype: t.primarySubtype })}
                   {t.kind === 'ANSWER' ? ' · AI 질문에 답함' : ''}
                 </span>

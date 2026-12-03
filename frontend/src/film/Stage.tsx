@@ -2,7 +2,7 @@ import type { Highlight, JudgmentLabel, Saw } from '../api/film'
 import { DiffPreview } from './DiffPreview'
 import { Scrubber } from './Scrubber'
 import { TestResultBadge } from './TestResultBadge'
-import { clock, labelText, when } from './format'
+import { clock, labelText, typeClass, when } from './format'
 import type { Player } from './usePlayer'
 
 type Props = {
@@ -51,7 +51,7 @@ export function Stage({ highlights, totalSeconds, player }: Props) {
         </div>
       </div>
 
-      <article className="moment" key={player.index}>
+      <article className={`moment ${typeClass(current.kind)}`} key={player.index}>
         <p className="moment-meta">
           <span className="moment-count">
             판단 {player.index + 1} / {highlights.length}
@@ -105,7 +105,7 @@ function AskedBlock({ highlight }: { highlight: Highlight }) {
       <p className="asked-type">
         <span className="asked-primary">{labelText(primary)}</span>
         {others.map((l) => (
-          <span key={`${l.type}/${l.subtype}`} className="asked-secondary">
+          <span key={`${l.type}/${l.subtype}`} className={`asked-secondary ${typeClass(l.type)}`}>
             {labelText(l)}
           </span>
         ))}

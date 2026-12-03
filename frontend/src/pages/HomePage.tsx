@@ -126,6 +126,7 @@ export function HomePage() {
 
   return (
     <main className="upload">
+      <header className="intro">
       <p className="wordmark">Run Film</p>
       <h1>AI와 어떻게 일했는지, 2분 필름으로</h1>
       <p className="upload-lead">
@@ -133,6 +134,10 @@ export function HomePage() {
         보여 줍니다. 한 순간마다 <strong>AI가 내놓은 것 → 당신이 요구한 것 → 그 뒤에 바뀐 코드와 테스트</strong>{' '}
         순서입니다. 필름은 AI가 쓰는 게 아니라 올린 파일을 규칙으로 분석해서 만듭니다.
       </p>
+      <ExampleMoment />
+      </header>
+
+      <div className="upload-main">
 
       {phase.kind === 'done' ? (
         <Done created={phase.created} onReset={reset} />
@@ -225,7 +230,31 @@ export function HomePage() {
       )}
 
       <ServerStatus />
+      </div>
     </main>
+  )
+}
+
+/** 올리면 무엇이 나오는지 보여 주는 예시. 실제 필름의 판단 하나와 같은 순서다. */
+function ExampleMoment() {
+  return (
+    <figure className="example">
+      <figcaption>예시: 판단 하나는 이렇게 보입니다</figcaption>
+      <ol>
+        <li>
+          <span className="example-step">AI가 내놓은 것</span>
+          조회가 느리니 캐시를 추가할까요?
+        </li>
+        <li className="example-asked">
+          <span className="example-step">요구한 것</span>
+          캐시 말고 N+1 쿼리부터 고쳐 줘
+        </li>
+        <li>
+          <span className="example-step">그 뒤에 바뀐 것</span>
+          파일 3개 수정, 테스트 실패 → 통과
+        </li>
+      </ol>
+    </figure>
   )
 }
 
