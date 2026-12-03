@@ -17,6 +17,8 @@ WORKDIR /app
 RUN useradd --system --uid 1001 app \
     && mkdir -p /data/uploads && chown app /data/uploads
 COPY --from=build /workspace/build/libs/*.jar app.jar
+# /app 은 app 사용자가 쓸 수 없으므로 업로드 폴더를 이미지에서 정해 둔다
+ENV RUNFILM_STORAGE_DIR=/data/uploads
 USER app
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

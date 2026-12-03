@@ -26,8 +26,6 @@ services:
       # Cloudflare Workers 주소 (공유 링크 앞부분)
       - key: PUBLIC_BASE_URL
         sync: false
-      - key: RUNFILM_UPLOAD_TOKEN
-        generateValue: true
       - key: RUNFILM_AI_SUMMARY
         value: "true"
       - key: CLOUDFLARE_ACCOUNT_ID
