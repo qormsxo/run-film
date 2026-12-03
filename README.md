@@ -22,7 +22,7 @@ AI가 짠 코드가 아니라 사람의 판단이 주인공입니다. 무엇을 
 | 요약 지표 | 요청 수, 수정 요청 수와 유형 분포, 검증 요청 비율, AI 제안 거절 수, 처음 요청 → 중간에 바꾼 것 → 최종 결과 |
 | 만드는 방식 | 규칙 기반 분류. 분류마다 근거가 된 표현을 화면에 함께 보여 줌. LLM 분류는 인터페이스만 열어 둠 |
 | 스택 | Spring Boot 4.2 (Java 21), PostgreSQL 16, JGit, React 19 + TypeScript + Vite, nginx, Docker Compose, Cloudflare Tunnel |
-| 테스트 | 백엔드 256개 (단위 + Testcontainers 통합 테스트) |
+| 테스트 | 백엔드 228개 (단위 + Testcontainers 통합 테스트) |
 
 ## 아키텍처
 

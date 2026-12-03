@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test;
 class HighlightEngineTest {
 
     static final HighlightProperties NARRATION_ON =
-            new HighlightProperties(null, null, null, null, null, null, null, null, true);
+            new HighlightProperties(null, null, null, null, true);
 
     List<TimelineEvent> timeline;
 

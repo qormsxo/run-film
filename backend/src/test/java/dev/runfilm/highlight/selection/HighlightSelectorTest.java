@@ -46,13 +46,13 @@ class HighlightSelectorTest {
     @Test
     void 시작_시점을_시간순으로_이어_붙인다() {
         List<Highlight> selected = selector.select(List.of(
-                candidate(HighlightKind.NEW_MODULE, 5, 55),
-                candidate(HighlightKind.TEST_RED_TO_GREEN, 1, 80),
-                candidate(HighlightKind.API_CREATED, 3, 100)), HighlightProperties.defaults());
+                candidate(HighlightKind.REQUEST, 5, 55),
+                candidate(HighlightKind.VERIFICATION, 1, 80),
+                candidate(HighlightKind.CORRECTION, 3, 100)), HighlightProperties.defaults());
 
         assertThat(selected).extracting(Highlight::kind).containsExactly(
-                HighlightKind.TEST_RED_TO_GREEN, HighlightKind.API_CREATED, HighlightKind.NEW_MODULE);
-        assertThat(selected).extracting(Highlight::offsetSeconds).containsExactly(0, 12, 22);
+                HighlightKind.VERIFICATION, HighlightKind.CORRECTION, HighlightKind.REQUEST);
+        assertThat(selected).extracting(Highlight::offsetSeconds).containsExactly(0, 10, 22);
     }
 
     @Test
@@ -73,25 +73,25 @@ class HighlightSelectorTest {
     void 한_종류가_점수를_독차지해도_1차에서는_종류별_상한을_지킨다() {
         List<Highlight> candidates = new ArrayList<>();
         for (int i = 0; i < 10; i++) {
-            candidates.add(candidate(HighlightKind.API_CREATED, i, 90 - i)); // 점수 높음
+            candidates.add(candidate(HighlightKind.CORRECTION, i, 90 - i)); // 점수 높음
         }
         for (int i = 10; i < 16; i++) {
-            candidates.add(candidate(HighlightKind.NEW_MODULE, i, 20)); // 점수 낮음
+            candidates.add(candidate(HighlightKind.REQUEST, i, 20)); // 점수 낮음
         }
-        HighlightProperties props = new HighlightProperties(120, 8, 8, 4, null, null, null, null, null);
+        HighlightProperties props = new HighlightProperties(120, 8, 8, 4, null);
 
         List<Highlight> selected = selector.select(candidates, props);
 
         assertThat(selected).hasSize(8);
-        assertThat(selected).filteredOn(h -> h.kind() == HighlightKind.API_CREATED).hasSize(4);
-        assertThat(selected).filteredOn(h -> h.kind() == HighlightKind.NEW_MODULE).hasSize(4);
+        assertThat(selected).filteredOn(h -> h.kind() == HighlightKind.CORRECTION).hasSize(4);
+        assertThat(selected).filteredOn(h -> h.kind() == HighlightKind.REQUEST).hasSize(4);
     }
 
     @Test
     void 다른_종류가_없으면_2차에서_한_종류로도_채운다() {
         List<Highlight> candidates = new ArrayList<>();
         for (int i = 0; i < 15; i++) {
-            candidates.add(candidate(HighlightKind.LARGE_REFACTOR, i, 50));
+            candidates.add(candidate(HighlightKind.DECISION, i, 50));
         }
 
         List<Highlight> selected = selector.select(candidates, HighlightProperties.defaults());
@@ -103,8 +103,8 @@ class HighlightSelectorTest {
     @Test
     void 후보가_최소_개수보다_적으면_있는_것만_돌려준다() {
         List<Highlight> selected = selector.select(List.of(
-                candidate(HighlightKind.API_CREATED, 1, 100),
-                candidate(HighlightKind.NEW_MODULE, 2, 55)), HighlightProperties.defaults());
+                candidate(HighlightKind.CORRECTION, 1, 100),
+                candidate(HighlightKind.REQUEST, 2, 55)), HighlightProperties.defaults());
 
         assertThat(selected).hasSize(2);
     }
@@ -113,9 +113,9 @@ class HighlightSelectorTest {
     void 예산이_빠듯해도_최소_개수는_채운다() {
         List<Highlight> candidates = new ArrayList<>();
         for (int i = 0; i < 10; i++) {
-            candidates.add(candidate(HighlightKind.TEST_RED_TO_GREEN, i, 80));
+            candidates.add(candidate(HighlightKind.VERIFICATION, i, 80));
         }
-        HighlightProperties props = new HighlightProperties(30, 8, 12, 4, null, null, null, null, null);
+        HighlightProperties props = new HighlightProperties(30, 8, 12, 4, null);
 
         assertThat(selector.select(candidates, props)).hasSize(8);
     }

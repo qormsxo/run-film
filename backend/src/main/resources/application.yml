@@ -42,10 +42,6 @@ runfilm:
     min-count: 8
     max-count: 12
     max-per-kind: 4               # 한 종류가 1차 선정에서 차지할 수 있는 최대 수
-    refactor-min-lines: 200       # 큰 리팩터링 최소 변경 줄 수 (추가 + 삭제)
-    refactor-min-deletion-ratio: 0.3
-    refactor-min-renames: 3
-    module-min-files: 2
     # true면 HighlightNarrator 구현 빈(예: LLM 요약)으로 제목·설명을 다시 쓴다. 빈이 없으면 시작할 때 실패한다.
     llm-narration: false
 
